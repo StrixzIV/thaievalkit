@@ -195,6 +195,18 @@ def cmd_determinism(args) -> int:
     return 0
 
 
+def cmd_verify(args) -> int:
+    from .verify import apply_verification, serve
+
+    if args.apply:
+        res = apply_verification(args.dir)
+        _print(f"[verify] applied: {json.dumps(res['progress'], ensure_ascii=False)} -> {res['worksheet']}")
+        return 0
+    serve(args.dir, data_dir=args.data, host=args.host, port=args.port,
+          open_browser=not args.no_open, log=_print)
+    return 0
+
+
 def cmd_handoff(args) -> int:
     from .handoff import build_handoff
 
@@ -277,6 +289,16 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--gpu-memory-utilization", type=float, default=0.90)
     d.add_argument("--revision", default=None)
     d.set_defaults(func=cmd_determinism)
+
+    vv = sub.add_parser("verify", help="local webapp for the §13 stress-set verification pass")
+    vv.add_argument("--dir", default="results/stress_set")
+    vv.add_argument("--data", default="data")
+    vv.add_argument("--host", default="127.0.0.1")
+    vv.add_argument("--port", type=int, default=8765)
+    vv.add_argument("--no-open", action="store_true")
+    vv.add_argument("--apply", action="store_true",
+                    help="merge verification.jsonl into worksheet.csv + worksheet_meta.json")
+    vv.set_defaults(func=cmd_verify)
 
     h = sub.add_parser("handoff", help="build the handoff bundle (§14)")
     h.add_argument("--results", default="results")

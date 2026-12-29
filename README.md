@@ -80,6 +80,25 @@ python -m thaievalkit handoff --out handoffs/thaievalkit/YYYYMMDD/
 `PROMPT_VERSION`, `configs/matrix.yaml`, and `configs/labels.yaml` all enter the
 config hash. Editing any of them invalidates the cache by design — not a bug.
 
+## Verifying the extraction stress set (§13)
+
+After `stress` writes `results/stress_set/worksheet.csv` (contract columns) and
+`worksheet_review.csv` (same rows + item text, model/config, resolved proposal):
+
+```bash
+python -m thaievalkit verify --dir results/stress_set      # local webapp on http://127.0.0.1:8765
+python -m thaievalkit verify --dir results/stress_set --apply   # merge verdicts back into worksheet.csv
+```
+
+* keys: `y` correct · `n` wrong · `←/→` move · `1–5` pick the correct option when marking `n`;
+  filter by unverified / all / marked-n and by benchmark.
+* verdicts are appended to `verification.jsonl` keyed by a per-row `row_key`
+  (`sha1(item_id + raw_output)`) — one item can appear twice from two models, so `item_id`
+  alone is not unique.
+* `--apply` writes the `verify(y/n)` column (plus `corrected_answer_string`) into
+  `worksheet.csv` and sets `verified_by` + counts in `worksheet_meta.json`; blank rows stay
+  blank and are reported as `unverified`.
+
 ## Sharing with the maintainer (repo mirror on mirror-host)
 
 The repo is mirrored as a bare git repository on the the maintainer box, so she can sync

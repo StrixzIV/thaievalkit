@@ -12,6 +12,7 @@ reported as `unverified`. Never fabricate verification.
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import random
 from collections import defaultdict
@@ -26,9 +27,14 @@ WORKSHEET_COLUMNS = ["item_id", "benchmark", "raw_output", "gold_option_text",
 
 # Human-review companion: same rows, same order, but with the item text and a resolved
 # proposed option text so a native speaker does not have to look items up by id.
-REVIEW_COLUMNS = ["item_id", "benchmark", "context", "question", "options", "raw_output",
-                  "proposed_answer_string", "proposed_option_text", "gold_option_text",
-                  "verify(y/n)"]
+REVIEW_COLUMNS = ["row_key", "item_id", "benchmark", "model_id", "config_id", "context",
+                  "question", "options", "raw_output", "proposed_answer_string",
+                  "proposed_option_text", "gold_option_text", "verify(y/n)"]
+
+
+def row_key(item_id: str, raw_output: str) -> str:
+    """Stable per-row key: one item_id can appear twice (two models) with different outputs."""
+    return hashlib.sha1(f"{item_id}\x1f{raw_output}".encode("utf-8")).hexdigest()[:16]
 
 
 def load_item_index(data_dir: str | Path = "data") -> dict[str, dict]:
@@ -128,8 +134,11 @@ def build_stress_set(results_dir: str | Path = "results",
         proposed_text = opts[r.parsed_index] if (r.parsed_index is not None
                                                  and 0 <= r.parsed_index < len(opts)) else ""
         review_rows.append({
+            "row_key": row_key(r.item_id, r.raw_output),
             "item_id": r.item_id,
             "benchmark": r.benchmark,
+            "model_id": r.model_id,
+            "config_id": r.config_id,
             "context": (item or {}).get("context") or "",
             "question": (item or {}).get("question") or "",
             "options": " | ".join(f"[{i + 1}] {o}" for i, o in enumerate(opts)),
