@@ -24,6 +24,12 @@ from .schema import CellResult
 WORKSHEET_COLUMNS = ["item_id", "benchmark", "raw_output", "gold_option_text",
                      "proposed_answer_string", "verify(y/n)"]
 
+# Human-review companion: same rows, same order, but with the item text and a resolved
+# proposed option text so a native speaker does not have to look items up by id.
+REVIEW_COLUMNS = ["item_id", "benchmark", "context", "question", "options", "raw_output",
+                  "proposed_answer_string", "proposed_option_text", "gold_option_text",
+                  "verify(y/n)"]
+
 
 def load_item_index(data_dir: str | Path = "data") -> dict[str, dict]:
     """item_id -> raw item dict, from data/raw/*.jsonl snapshots written by `fetch`."""
@@ -96,6 +102,7 @@ def build_stress_set(results_dir: str | Path = "results",
 
     seen: set[tuple[str, str, str, str]] = set()
     rows: list[dict] = []
+    review_rows: list[dict] = []
     for r in chosen:
         dedupe_key = (r.model_id, r.config_id, r.item_id, r.raw_output)
         if dedupe_key in seen:
@@ -108,12 +115,28 @@ def build_stress_set(results_dir: str | Path = "results",
             opts = item.get("options") or []
             if 0 <= r.gold_index < len(opts):
                 gold_text = opts[r.gold_index]
+        proposed = _proposed_answer(r, syms)
         rows.append({
             "item_id": r.item_id,
             "benchmark": r.benchmark,
             "raw_output": r.raw_output,
             "gold_option_text": gold_text,
-            "proposed_answer_string": _proposed_answer(r, syms),
+            "proposed_answer_string": proposed,
+            "verify(y/n)": "",
+        })
+        opts = (item or {}).get("options") or []
+        proposed_text = opts[r.parsed_index] if (r.parsed_index is not None
+                                                 and 0 <= r.parsed_index < len(opts)) else ""
+        review_rows.append({
+            "item_id": r.item_id,
+            "benchmark": r.benchmark,
+            "context": (item or {}).get("context") or "",
+            "question": (item or {}).get("question") or "",
+            "options": " | ".join(f"[{i + 1}] {o}" for i, o in enumerate(opts)),
+            "raw_output": r.raw_output,
+            "proposed_answer_string": proposed,
+            "proposed_option_text": proposed_text,
+            "gold_option_text": gold_text,
             "verify(y/n)": "",
         })
 
@@ -124,8 +147,16 @@ def build_stress_set(results_dir: str | Path = "results",
         for row in rows:
             w.writerow(row)
 
+    review_path = out_dir / "worksheet_review.csv"
+    with review_path.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=REVIEW_COLUMNS)
+        w.writeheader()
+        for row in review_rows:
+            w.writerow(row)
+
     meta = {
         "n_rows": len(rows),
+        "review_file": str(review_path),
         "n_unparsed_rows": sum(1 for r in chosen if not r.parse_ok),
         "n_target": n_target,
         "seed": seed,

@@ -83,6 +83,13 @@ def test_stress_set_includes_unparsed_and_columns(tmp_path: Path) -> None:
     assert all(r["verify(y/n)"] == "" for r in rows)
     meta = json.loads((path.parent / "worksheet_meta.json").read_text(encoding="utf-8"))
     assert meta["verification"]["verified_by"] is None  # never fabricated
+    # human-review companion: same rows, with item text resolved
+    review = path.parent / "worksheet_review.csv"
+    assert review.exists()
+    with review.open(encoding="utf-8") as fh:
+        rrows = list(csv.DictReader(fh))
+    assert len(rrows) == len(rows)
+    assert {"question", "options", "proposed_option_text", "gold_option_text"} <= set(rrows[0])
     # gold option text is filled from the raw snapshot when available
     row = next(r for r in rows if r["item_id"] == "thai_exam:onet:0")
     assert row["gold_option_text"] == "ตัวเลือกแรก"
