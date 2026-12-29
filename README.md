@@ -79,3 +79,29 @@ python -m thaievalkit handoff --out handoffs/thaievalkit/YYYYMMDD/
 
 `PROMPT_VERSION`, `configs/matrix.yaml`, and `configs/labels.yaml` all enter the
 config hash. Editing any of them invalidates the cache by design — not a bug.
+
+## Sharing with the maintainer (repo mirror on mirror-host)
+
+The repo is mirrored as a bare git repository on the the maintainer box, so she can sync
+directly instead of receiving tarballs:
+
+```
+origin (workstation)  →  user@ssh.example.invalid:workspace/repos/thaievalkit.git   (bare, branch main)
+                          working clone for the maintainer: ~/workspace/repos/thaievalkit
+```
+
+From the workstation (the maintainer / M):
+
+```bash
+git push mirror main            # push after every commit
+```
+
+From the the maintainer box:
+
+```bash
+cd ~/workspace/repos/thaievalkit && git pull --ff-only
+```
+
+Handoff bundles (`handoffs/thaievalkit/<date>/`) still carry the frozen evidence
+(summary tables, manifest, SHA256SUMS) — the mirror carries the code.
+
