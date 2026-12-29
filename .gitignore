@@ -24,3 +24,6 @@ dist/
 
 # timing probes (not study results)
 results/probe_*/
+
+# macOS
+.DS_Store
