@@ -80,11 +80,12 @@ A model without a chat template is refused.
 
 
 def build_report(results_dir: str | Path = "results", out_path: str | Path = "REPORT.md",
-                 log=print, subsets_dir: str | Path = "data/subsets") -> Path:
+                 log=print, subsets_dir: str | Path = "data/subsets",
+                 strict: bool = False) -> Path:
     """Regenerate results/summary then write REPORT.md."""
     results_dir = Path(results_dir)
     summary_dir = results_dir / "summary"
-    out = analyze(results_dir, summary_dir, subsets_dir=subsets_dir, log=log)
+    out = analyze(results_dir, summary_dir, subsets_dir=subsets_dir, strict=strict, log=log)
     manifest = load_manifest(results_dir)
     records = scan_results(results_dir)
 

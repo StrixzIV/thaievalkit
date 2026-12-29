@@ -22,7 +22,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from .config import PRIMARY_CONFIGS, REFERENCE_CONFIGS, load_configs_by_id
-from .runner import load_subset, scan_results
+from .runner import load_subset_in, scan_results
 from .schema import CellResult
 
 SUMMARY_FILES = (
@@ -92,10 +92,13 @@ def compute_scores(records: list[CellResult], subsets_dir: str | Path = "data/su
         accuracy = n_correct / n
         if strict:
             assert abs(sum(int(r.correct) for r in rows_) / n - accuracy) < 1e-12
-            subset = load_subset(benchmark, subsets_dir)
+            subset = load_subset_in(benchmark, subsets_dir)
             if check_subset_size and subset is not None:
                 assert n == subset["n"], (
                     f"{model}/{config}/{benchmark}: n={n} != subset n={subset['n']}"
+                )
+                assert {r.item_id for r in rows_} == set(subset["ids"]), (
+                    f"{model}/{config}/{benchmark}: item ids differ from the subset file"
                 )
         rows.append({
             "model": model,
@@ -483,7 +486,8 @@ def compute_parseability_effect(records: list[CellResult]) -> list[dict]:
 
 
 def analyze(results_dir: str | Path = "results", out_dir: str | Path | None = None,
-            subsets_dir: str | Path = "data/subsets", log=print) -> dict:
+            subsets_dir: str | Path = "data/subsets", strict: bool = False,
+            log=print) -> dict:
     """Read results/raw and write every summary artifact to results/summary/."""
     results_dir = Path(results_dir)
     out_dir = Path(out_dir) if out_dir else results_dir / "summary"
@@ -498,7 +502,10 @@ def analyze(results_dir: str | Path = "results", out_dir: str | Path | None = No
     from .runner import load_manifest
 
     is_pilot = bool(load_manifest(results_dir).get("pilot", False))
-    scores = compute_scores(records, subsets_dir=subsets_dir, check_subset_size=not is_pilot)
+    # `strict=True` forces the full-sweep n == subset-size assertion even when the
+    # manifest carries `pilot: true` (a full sweep reuses pilot rows via the cache).
+    scores = compute_scores(records, subsets_dir=subsets_dir,
+                            check_subset_size=strict or not is_pilot)
     deltas = compute_deltas(records)
     reference = compute_reference_effects(records)
     extraction = compute_extraction_effect(records)

@@ -21,3 +21,6 @@ dist/
 .venv/
 .pytest_cache/
 .ipynb_checkpoints/
+
+# timing probes (not study results)
+results/probe_*/

@@ -208,6 +208,14 @@ def load_subset(benchmark: str, data_dir: str | Path = "data") -> dict | None:
     return None
 
 
+def load_subset_in(benchmark: str, subsets_dir: str | Path) -> dict | None:
+    """Load data/subsets/{benchmark}.json given the subsets directory itself."""
+    p = subset_path(benchmark, subsets_dir)
+    if p.exists():
+        return json.loads(p.read_text(encoding="utf-8"))
+    return None
+
+
 def filter_to_subset(items: list[Item], subset: dict | None) -> list[Item]:
     """Keep exactly the ids recorded in the subset file, in subset order."""
     if not subset:

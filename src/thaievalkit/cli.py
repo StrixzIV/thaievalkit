@@ -156,7 +156,8 @@ def cmd_run(args) -> int:
 def cmd_analyze(args) -> int:
     from .analyze import analyze
 
-    analyze(results_dir=args.results, out_dir=args.out, subsets_dir=args.subsets, log=_print)
+    analyze(results_dir=args.results, out_dir=args.out, subsets_dir=args.subsets,
+            strict=args.strict, log=_print)
     return 0
 
 
@@ -164,7 +165,7 @@ def cmd_report(args) -> int:
     from .report import build_report
 
     build_report(results_dir=args.results, out_path=args.out, subsets_dir=args.subsets,
-                 log=_print)
+                 strict=args.strict, log=_print)
     return 0
 
 
@@ -244,12 +245,15 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--results", default="results")
     a.add_argument("--out", default=None, help="default: results/summary")
     a.add_argument("--subsets", default="data/subsets")
+    a.add_argument("--strict", action="store_true",
+                   help="force the n == subset size assertion even if manifest has pilot=true")
     a.set_defaults(func=cmd_analyze)
 
     rp = sub.add_parser("report", help="regenerate summary + REPORT.md + PROTOCOL.md")
     rp.add_argument("--results", default="results")
     rp.add_argument("--out", default="REPORT.md")
     rp.add_argument("--subsets", default="data/subsets")
+    rp.add_argument("--strict", action="store_true")
     rp.set_defaults(func=cmd_report)
 
     st = sub.add_parser("stress", help="build the extraction stress-set worksheet (§13)")

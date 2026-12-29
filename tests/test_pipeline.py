@@ -99,3 +99,10 @@ def test_pilot_results_skip_subset_size_assert(tmp_path: Path) -> None:
     out = tmp_path / "REPORT.md"
     build_report(results, out, subsets_dir=data / "subsets", log=lambda *a: None)
     assert out.exists()
+
+    # --strict forces the assertion back on (G4 verification path)
+    import pytest
+
+    with pytest.raises(AssertionError):
+        build_report(results, tmp_path / "REPORT_strict.md", subsets_dir=data / "subsets",
+                     strict=True, log=lambda *a: None)
