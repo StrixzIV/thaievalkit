@@ -95,6 +95,11 @@ def build_handoff(results_dir: str | Path = "results",
     shutil.copy2(report_path, staging / "REPORT.md") if report_path.exists() else None
     logs = staging / "LOGS"
     logs.mkdir(exist_ok=True)
+    src_logs = repo_root / "LOGS"
+    if src_logs.is_dir():
+        for p in sorted(src_logs.iterdir()):
+            if p.is_file():
+                shutil.copy2(p, logs / p.name)
     (logs / "README.txt").write_text(
         f"handoff built from results={results_dir}\n", encoding="utf-8")
 
