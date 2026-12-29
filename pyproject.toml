@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "thaievalkit"
+version = "0.1.0"
+description = "Thai evaluation harness with configurable Thai-orthography answer conventions"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [{ name = "ThaiEvalKit contributors" }]
+dependencies = [
+  "pyyaml>=6.0",
+  "datasets>=2.18",
+  "huggingface_hub>=0.23",
+  "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+infer = ["torch>=2.1", "transformers>=4.44", "accelerate>=0.30"]
+vllm = ["vllm>=0.6"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+thaievalkit = "thaievalkit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

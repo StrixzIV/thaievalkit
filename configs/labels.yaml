@@ -1,0 +1,28 @@
+# Thai class-label strings per benchmark (XNLI / XCOPA / Wisesight).
+# FROZEN: this file is part of the config hash. Do not edit after C00 has run —
+# changing it invalidates the generation cache by design (not a bug).
+
+version: 1
+
+xnli:
+  # order matches the HF ClassLabel order: entailment=0, neutral=1, contradiction=2
+  order: [entailment, neutral, contradiction]
+  labels:
+    entailment: เป็นจริง
+    neutral: ไม่แน่ชัด
+    contradiction: ขัดแย้ง
+
+xcopa:
+  # xcopa `question` is the English word "cause" or "effect"; render as a Thai question
+  questions:
+    cause: สาเหตุของข้อความข้างต้นคือข้อใด
+    effect: ผลลัพธ์ของข้อความข้างต้นคือข้อใด
+
+wisesight:
+  # order matches the HF ClassLabel order: pos=0, neu=1, neg=2, q=3
+  order: [pos, neu, neg, q]
+  labels:
+    pos: เชิงบวก
+    neu: เป็นกลาง
+    neg: เชิงลบ
+    q: คำถาม

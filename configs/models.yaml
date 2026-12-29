@@ -1,0 +1,65 @@
+# Model list for the ThaiEvalKit study. Exact HF repo ids pinned before the pilot.
+# `gated: true` models need an accepted license + HF_TOKEN; if the token is missing the
+# runner logs `SKIPPED: license` — never a silent substitution.
+# Every model runs the same dtype (bfloat16). Do not quantize one model only.
+
+version: 1
+dtype: bfloat16
+
+models:
+  - id: typhoon-ai/llama3.1-typhoon2-8b-instruct
+    family: typhoon2
+    params_b: 8
+    gated: false
+    role: primary
+    license: llama3.1
+
+  - id: openthaigpt/openthaigpt1.5-7b-instruct
+    family: openthaigpt
+    params_b: 7
+    gated: false
+    role: primary
+    license: apache-2.0
+
+  - id: Qwen/Qwen2.5-7B-Instruct
+    family: qwen2.5
+    params_b: 7
+    gated: false
+    role: primary
+    license: apache-2.0
+
+  - id: meta-llama/Llama-3.1-8B-Instruct
+    family: llama3.1
+    params_b: 8
+    gated: true
+    role: primary
+    license: llama3.1
+
+  - id: google/gemma-2-9b-it
+    family: gemma2
+    params_b: 9
+    gated: true
+    role: primary
+    license: gemma
+
+  - id: Qwen/Qwen2.5-1.5B-Instruct
+    family: qwen2.5
+    params_b: 1.5
+    gated: false
+    role: size_control
+    license: apache-2.0
+
+  # --- alternates (substitutes when a primary is gated/unavailable; log the swap) ---
+  - id: typhoon-ai/typhoon2.5-qwen3-4b
+    family: typhoon2.5
+    params_b: 4
+    gated: false
+    role: alternate
+    license: apache-2.0
+
+  - id: typhoon-ai/typhoon2-qwen2.5-7b-instruct
+    family: typhoon2
+    params_b: 7
+    gated: false
+    role: alternate
+    license: apache-2.0

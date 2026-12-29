@@ -1,0 +1,178 @@
+# ThaiEvalKit factor matrix — 16 configs (C00–C15)
+#
+# Columns:
+#   option_symbols : latin_upper | thai_letters | thai_digits | arabic_digits   (O)
+#   numeral_script : as_is | arabic | thai       transliteration of Thai digits in
+#                                                question/context/option text     (N)
+#   extractor      : strict | thai_aware | lenient                               (E)
+#   thinking       : off | on_th                                                  (T)
+#   instruction    : th | en                     instruction language             (instr)
+#   shots          : 0 | 5                       few-shot count (ThaiExam only)  (shots)
+#   order          : natural | shuffled          option order                     (order)
+#
+# Reserved (deferred to v0.2, do not implement now): scoring: logits, max_tokens sweep.
+# PROMPT_VERSION bumps belong in src/thaievalkit/config.py, not here.
+
+version: 1
+prompt_version_source: src/thaievalkit/config.py
+
+configs:
+  - id: C00
+    option_symbols: latin_upper
+    numeral_script: as_is
+    extractor: strict
+    thinking: "off"
+    instruction: th
+    shots: 0
+    order: natural
+    role: reference
+
+  - id: C01
+    option_symbols: thai_letters
+    numeral_script: as_is
+    extractor: strict
+    thinking: "off"
+    instruction: th
+    shots: 0
+    order: natural
+    role: ofat_o
+
+  - id: C02
+    option_symbols: thai_digits
+    numeral_script: as_is
+    extractor: strict
+    thinking: "off"
+    instruction: th
+    shots: 0
+    order: natural
+    role: ofat_o
+
+  - id: C03
+    option_symbols: arabic_digits
+    numeral_script: as_is
+    extractor: strict
+    thinking: "off"
+    instruction: th
+    shots: 0
+    order: natural
+    role: ofat_o
+
+  - id: C04
+    option_symbols: latin_upper
+    numeral_script: arabic
+    extractor: strict
+    thinking: "off"
+    instruction: th
+    shots: 0
+    order: natural
+    role: ofat_n
+
+  - id: C05
+    option_symbols: latin_upper
+    numeral_script: thai
+    extractor: strict
+    thinking: "off"
+    instruction: th
+    shots: 0
+    order: natural
+    role: ofat_n
+
+  - id: C06
+    option_symbols: latin_upper
+    numeral_script: as_is
+    extractor: thai_aware
+    thinking: "off"
+    instruction: th
+    shots: 0
+    order: natural
+    role: ofat_e
+
+  - id: C07
+    option_symbols: latin_upper
+    numeral_script: as_is
+    extractor: lenient
+    thinking: "off"
+    instruction: th
+    shots: 0
+    order: natural
+    role: ofat_e
+
+  - id: C08
+    option_symbols: latin_upper
+    numeral_script: as_is
+    extractor: strict
+    thinking: on_th
+    instruction: th
+    shots: 0
+    order: natural
+    role: ofat_t
+
+  - id: C09
+    option_symbols: latin_upper
+    numeral_script: as_is
+    extractor: strict
+    thinking: "off"
+    instruction: en
+    shots: 0
+    order: natural
+    role: ref_instr
+
+  - id: C10
+    option_symbols: latin_upper
+    numeral_script: as_is
+    extractor: strict
+    thinking: "off"
+    instruction: th
+    shots: 5
+    order: natural
+    role: ref_shots
+
+  - id: C11
+    option_symbols: latin_upper
+    numeral_script: as_is
+    extractor: strict
+    thinking: "off"
+    instruction: th
+    shots: 0
+    order: shuffled
+    role: ref_order
+
+  - id: C12
+    option_symbols: thai_letters
+    numeral_script: arabic
+    extractor: thai_aware
+    thinking: "off"
+    instruction: th
+    shots: 0
+    order: natural
+    role: corner
+
+  - id: C13
+    option_symbols: thai_letters
+    numeral_script: thai
+    extractor: thai_aware
+    thinking: "off"
+    instruction: th
+    shots: 0
+    order: natural
+    role: corner
+
+  - id: C14
+    option_symbols: thai_digits
+    numeral_script: thai
+    extractor: thai_aware
+    thinking: "off"
+    instruction: th
+    shots: 0
+    order: natural
+    role: corner
+
+  - id: C15
+    option_symbols: thai_digits
+    numeral_script: arabic
+    extractor: strict
+    thinking: "off"
+    instruction: th
+    shots: 0
+    order: natural
+    role: corner
