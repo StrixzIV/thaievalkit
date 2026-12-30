@@ -174,7 +174,7 @@ async function showRow(i){
     cor.appendChild(b);
   });
   const row2 = el('div','row');
-  const inp = el('input'); inp.placeholder = 'other answer text (Enter)'; inp.style.minWidth = '280px';
+  const inp = el('input'); inp.placeholder = 'other answer text — several options: A,B,D (Enter)'; inp.style.minWidth = '280px';
   inp.onkeydown = (e) => { if (e.key === 'Enter') decide('n', inp.value.trim()); };
   const bnone = el('button','', 'none / refusal / unclear');
   bnone.onclick = () => decide('n', '', true);

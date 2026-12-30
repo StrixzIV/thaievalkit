@@ -95,6 +95,9 @@ Everything is saved the instant you press the key ("saved" toast, bottom right).
 | no answer / truncated / hedging | `…น่าจะเป็น ก หรือ ข` | any | **n** → **none / refusal / unclear** |
 | symbol outside the option set | `F` (options A–E) | — unparsed — | **n** → **none / refusal / unclear** |
 | empty output | `` | — unparsed — | **n** → **none / refusal / unclear** |
+| **model lists several options** | `A, B, D` · `ข. ข้อ ข และข้อ ค` | — unparsed — / any single | **n** → type `A,B,D` (see below) |
+| model hedges between options | `น่าจะเป็น ก หรือ ข` | any | **n** → type `ก,ข` |
+| thinking output enumerates all options, then commits | `…ดังนั้นคำตอบคือ ข` | ข | **y** (the final commitment is the answer) |
 
 Rules of thumb:
 
@@ -104,6 +107,20 @@ Rules of thumb:
   is **y**.
 * **Never guess.** Unsure → `skip →` and come back; blanks are reported as `unverified`.
   Do not back-fill or fabricate.
+* **Multiple answers are their own category.** Some models (notably Qwen2.5-1.5B-Instruct)
+  answer with a list of options (`A, B, D`; `ข. ข้อ ข. และข้อ ค.`) instead of one choice,
+  mostly in C08 thinking mode. That is the model's behaviour, not an extractor ambiguity:
+  * press **n** (an empty or single-symbol reading is not what the model said);
+  * in the "other answer text" box type the options the model named, **in its own symbol
+    set**, comma-separated, deduplicated, in the order written: `A,B,D` · `ก,ข` ·
+    `๑,๒` · `1,3`;
+  * do **not** pick one option and do **not** press *none / refusal / unclear* — that button
+    is only for outputs naming no valid option (refusal, empty, garbage, or a symbol
+    outside the option set);
+  * **the answer key plays no role in this row.** Whether the list happens to include the
+    key option or misses all of them, the category is the same — a multi-answer. The
+    scoring tables count a multi-answer as not a single choice (`correct=false`,
+    machine-scored); it is not re-graded by hand.
 * A correction is optional when you press n ("none / refusal / unclear" is itself the
   correction: it says the output names no valid option).
 * If you press the wrong key: **c** clears the verdict on the current row (or just revisit
