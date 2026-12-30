@@ -50,7 +50,7 @@ It serves `http://127.0.0.1:8765/` and opens the browser. Options:
 
 ```
 header   counts: "N / total verified · K marked n · R left" + progress bar
-         show: unverified (default) | all | marked n     benchmark: all | thai_exam | …
+         show: unverified (default) | all | marked y | marked n   benchmark: all | thai_exam | …
          [ ] show answer key  (off by default — see §4)
 card     [3 / 312] [thai_exam] [Qwen2.5-7B-Instruct · C00] [item id] [verified chip]
          ▸ context (only when the item has a passage — click to open)
@@ -169,7 +169,14 @@ Rules of thumb:
 | `Enter` | in the "other answer text" box: save typed correction |
 | `←` / `→` | previous / next row in the current filter |
 | `c` | clear the verdict of the current row |
+| restore (in **decision history**) | put back an earlier verdict of this row (see §5) |
 | Esc | (click a select/box to leave keyboard mode) |
+
+**Going back / fixing a mistake.** `show: marked y` or `marked n` lists everything you have
+decided; open any row, expand **decision history (N)** to see every earlier verdict with
+its timestamp and press **restore** to put that one back (it appends a new record — the
+history is never erased). `c` clears the current row back to unverified. `all` shows every
+row with its verdict chip; `←`/`→` walks the list.
 
 Progress lives in `results/stress_set/verification.jsonl` (append-only; one JSON line per
 keypress, last write per row wins — a row is keyed by `row_key`, not `item_id`, because

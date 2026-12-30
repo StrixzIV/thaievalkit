@@ -112,6 +112,25 @@ def load_state(stress_dir: str | Path) -> dict[str, dict]:
     return state
 
 
+def load_history(stress_dir: str | Path) -> dict[str, list[dict]]:
+    """Every record per row_key, in the order written (for the decision-history panel)."""
+    p = Path(stress_dir) / VERIFY_FILE
+    hist: dict[str, list[dict]] = {}
+    if p.exists():
+        with p.open(encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                k = rec.get("key") or row_key(rec.get("item_id", ""), rec.get("raw_output", ""))
+                hist.setdefault(k, []).append(rec)
+    return hist
+
+
 def save_verdict(stress_dir: str | Path, key: str, verify: str,
                  corrected_answer: str = "", note: str = "", item_id: str = "") -> dict:
     """Append one verdict record to verification.jsonl (last write per row key wins)."""
@@ -414,7 +433,9 @@ class _Handler(BaseHTTPRequestHandler):
             if not (0 <= i < len(rows)):
                 return self._json({"error": "no such row"}, 404)
             state = load_state(self.stress_dir)
-            row = dict(rows[i], i=i, state=state.get(rows[i]["key"], {}))
+            hist = load_history(self.stress_dir)
+            row = dict(rows[i], i=i, state=state.get(rows[i]["key"], {}),
+                       history=hist.get(rows[i]["key"], [])[-25:])
             return self._json(row)
         if url.path == "/api/status":
             rows = load_rows(self.stress_dir, data_dir=self.data_dir)

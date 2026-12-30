@@ -71,6 +71,7 @@
       <select id="filter">
         <option value="unverified">unverified</option>
         <option value="all">all</option>
+        <option value="yes">marked y</option>
         <option value="no">marked n</option>
       </select>
     </label>
@@ -103,7 +104,8 @@ function renderCounts(){
 
 function queue(){
   return IDX.filter(r => (BENCH ? r.benchmark === BENCH : true)
-    && (FILTER === 'all' ? true : FILTER === 'no' ? r.verify === 'n' : r.verify === '' || !r.verify));
+    && (FILTER === 'all' ? true : FILTER === 'no' ? r.verify === 'n'
+      : FILTER === 'yes' ? r.verify === 'y' : (r.verify === '' || !r.verify)));
 }
 
 async function load(){
@@ -206,6 +208,22 @@ async function showRow(i){
   if (ROW.state && ROW.state.verify) meta.appendChild(el('span', 'chip ' + (ROW.state.verify==='y'?'ok':'bad'), ROW.state.verify==='y' ? 'verified y' : 'verified n'));
   if (ROW.state && ROW.state.corrected_answer) meta.appendChild(el('span','chip ok','model answered: ' + ROW.state.corrected_answer));
   card.appendChild(meta);
+  if (ROW.history && ROW.history.length) {
+    const hd = el('details');
+    hd.appendChild(el('summary','', `decision history (${ROW.history.length}) — click to open`));
+    const hb = el('div','body');
+    ROW.history.slice().reverse().forEach(h => {
+      const line = el('div','row');
+      line.appendChild(el('span','muted small', String(h.ts || '').replace('T',' ').replace('Z','')));
+      line.appendChild(el('span','', ` ${h.verify ? h.verify : '(cleared)'}${h.corrected_answer ? ' → ' + h.corrected_answer : ''}`));
+      const rb = el('button','sm','restore');
+      rb.onclick = () => decide(h.verify || '', h.corrected_answer || '', true);
+      line.appendChild(rb);
+      hb.appendChild(line);
+    });
+    hd.appendChild(hb);
+    card.appendChild(hd);
+  }
 
   if (ROW.context){ const d = el('details'); d.appendChild(el('summary','', 'context (click to expand)')); d.appendChild(el('div','body', ROW.context)); card.appendChild(d); }
   card.appendChild(el('h2','', ROW.question));

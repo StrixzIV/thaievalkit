@@ -211,3 +211,15 @@ def test_compact_state_keeps_last_record_per_key(tmp_path: Path) -> None:
     lines = (sdir / "verification.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(lines) == 1 and _json.loads(lines[0])["verify"] == "y"
     assert load_state(sdir)[key]["verify"] == "y"
+
+
+def test_load_history_keeps_every_record(tmp_path: Path) -> None:
+    from thaievalkit.verify import load_history, save_verdict
+
+    _, data, sdir = _seed(tmp_path)
+    key = _key(sdir, "thai_exam:onet:0")
+    save_verdict(sdir, key, "n", "", item_id="thai_exam:onet:0")
+    save_verdict(sdir, key, "n", "ก", item_id="thai_exam:onet:0")
+    hist = load_history(sdir)[key]
+    assert [h["verify"] for h in hist] == ["n", "n"]
+    assert [h["corrected_answer"] for h in hist] == ["", "ก"]
