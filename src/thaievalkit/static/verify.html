@@ -135,13 +135,21 @@ const SYMBOLS = {
 function symbolsFor(cid){ return SYMBOLS[cid] || SYMBOLS.C00; }
 function detectOptions(raw, cid){
   // option symbols named in the raw output, in option order, deduplicated
-  const out = [];
+  const out = [], text = String(raw || '');
   for (const s of symbolsFor(cid)) {
-    let re;
-    if (/[A-Za-z]/.test(s)) re = new RegExp('(?<![A-Za-z])' + s + '(?![A-Za-z])');
-    else if (/[0-9]/.test(s)) re = new RegExp('(?<!\\d)' + s + '(?!\\d)');
-    else re = new RegExp(s + '(?![\\u0e00-\\u0e7f])');
-    if (re.test(raw || '')) out.push(s);
+    let hit = false;
+    if (/[A-Za-z]/.test(s)) hit = new RegExp('(?<![A-Za-z])' + s + '(?![A-Za-z])').test(text);
+    else if (/[0-9]/.test(s)) hit = new RegExp('(?<!\\d)' + s + '(?!\\d)').test(text);
+    else {
+      let i = -1;
+      while ((i = text.indexOf(s, i + 1)) !== -1) {
+        const nxt = text[i + 1];
+        if (nxt && /[\u0e00-\u0e7f]/.test(nxt)) continue;          // glued into a word
+        if (/ข้อ\s*$/.test(text.slice(Math.max(0, i - 4), i))) continue; // "ข้อ ข." is a clause label
+        hit = true; break;
+      }
+    }
+    if (hit) out.push(s);
   }
   return out;
 }

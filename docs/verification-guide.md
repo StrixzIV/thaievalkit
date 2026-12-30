@@ -136,6 +136,11 @@ Rules of thumb:
     text naming no valid option at all;
   * the answer key plays no role: a list is not a single choice → the machine-scored
     `correct` column is `false`, whether or not the key is inside it.
+* **Symbol and text disagree** (e.g. `ข. ข้อ ข. และข้อ ค.`: the leading `ข.` is option
+  [2]'s symbol but the rest is exactly option [5]'s text) — the output names two different
+  options. Record both: press **n** → **m** (fills `ข,จ`; the detector skips the `ข.` /
+  `ค.` inside `ข้อ …` clause labels) or type `ข,จ`. Do not pick one on the model's behalf.
+  Only if the text names no option at all → **no valid answer**.
 * **What `corrected_answer_string` means.** Your verified reading of the model's output —
   *what the model actually answered* — **not the answer key**. A single-answer exam can
   still get a list (`A,C`): record it verbatim.
