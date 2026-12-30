@@ -76,6 +76,7 @@
       </select>
     </label>
     <label class="hint">benchmark <select id="bench"><option value="">all</option></select></label>
+    <label class="hint">config <select id="cfg"><option value="">all</option></select></label>
     <label class="hint"><input type="checkbox" id="showkey"> show answer key</label>
     <span class="hint"><kbd>y</kbd> yes · <kbd>n</kbd> no · <kbd>m</kbd> multiple · <kbd>c</kbd> clear · <kbd>←</kbd><kbd>→</kbd> move · <kbd>1-5</kbd> pick correction</span>
   </div>
@@ -88,7 +89,7 @@
 <script>
 const el = (t, cls, text) => { const e = document.createElement(t); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const app = document.getElementById('app');
-let IDX = [], PROG = {}, CUR = -1, ROW = null, FILTER = 'unverified', BENCH = '', SHOWCOR = false, SHOWKEY = false;
+let IDX = [], PROG = {}, CUR = -1, ROW = null, FILTER = 'unverified', BENCH = '', CFG = '', SHOWCOR = false, SHOWKEY = false;
 
 async function jget(u){ const r = await fetch(u); return r.json(); }
 async function jpost(u, body){ const r = await fetch(u, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)}); return r.json(); }
@@ -104,6 +105,7 @@ function renderCounts(){
 
 function queue(){
   return IDX.filter(r => (BENCH ? r.benchmark === BENCH : true)
+    && (CFG ? r.config_id === CFG : true)
     && (FILTER === 'all' ? true : FILTER === 'no' ? r.verify === 'n'
       : FILTER === 'yes' ? r.verify === 'y' : (r.verify === '' || !r.verify)));
 }
@@ -113,6 +115,8 @@ async function load(){
   IDX = d.rows; PROG = d.progress;
   const sel = document.getElementById('bench');
   if (sel.options.length === 1){ [...new Set(IDX.map(r=>r.benchmark))].sort().forEach(b=>sel.appendChild(el('option','',b)).value=b); }
+  const csel = document.getElementById('cfg');
+  if (csel.options.length === 1){ [...new Set(IDX.map(r=>r.config_id))].sort().forEach(c=>csel.appendChild(el('option','',c)).value=c); }
   renderCounts();
   const q = queue();
   NAV = []; NAVPOS = -1;
@@ -327,6 +331,7 @@ function showDone(){
 document.getElementById('filter').onchange = (e) => { FILTER = e.target.value; load(); };
 document.getElementById('showkey').onchange = (e) => { SHOWKEY = e.target.checked; if (ROW) showRow(CUR); };
 document.getElementById('bench').onchange = (e) => { BENCH = e.target.value; load(); };
+document.getElementById('cfg').onchange = (e) => { CFG = e.target.value; load(); };
 
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
