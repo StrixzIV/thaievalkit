@@ -233,7 +233,7 @@ async function showRow(i){
   prop.appendChild(el('span','muted','extractor proposed'));
   prop.appendChild(el('b','', sym + (ROW.proposed_option_text ? ' → ' + ROW.proposed_option_text : '')));
   card.appendChild(prop);
-  card.appendChild(el('div','hint', 'y = this reading is right (also when it correctly reads "no answer") · n = wrong → then record what the model actually answered'));
+  card.appendChild(el('div','hint', 'y = this reading is right (also when it correctly reads "no answer") · n = wrong → then record what the model actually answered · “— unparsed —” is normal: 9,330 of 9,350 rows are parse failures'));
 
   const act = el('div','actions');
   const by = el('button','big yes', '✓ reading right (y)'); by.onclick = () => decide('y');

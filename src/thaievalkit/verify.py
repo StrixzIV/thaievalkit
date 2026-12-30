@@ -133,6 +133,36 @@ def save_verdict(stress_dir: str | Path, key: str, verify: str,
     return rec
 
 
+def compact_state(stress_dir: str | Path) -> dict:
+    """Collapse verification.jsonl to one record per row_key (the last write wins).
+
+    The log is append-only during a pass (every keypress appends), so it naturally
+    contains several records per key; this is a cleanup only — the verdicts are the same.
+    """
+    p = Path(stress_dir) / VERIFY_FILE
+    if not p.exists():
+        return {"before": 0, "after": 0}
+    recs = []
+    with p.open(encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if line:
+                try:
+                    recs.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+    last: dict[str, dict] = {}
+    for rec in reversed(recs):
+        k = rec.get("key") or row_key(rec.get("item_id", ""), rec.get("raw_output", ""))
+        if k not in last:
+            last[k] = rec
+    ordered = list(reversed(list(last.values())))
+    with p.open("w", encoding="utf-8") as fh:
+        for rec in ordered:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    return {"before": len(recs), "after": len(ordered)}
+
+
 def progress(rows: list[dict], state: dict[str, dict]) -> dict:
     n = len(rows)
     y = sum(1 for r in rows if state.get(r["key"], {}).get("verify") == "y")

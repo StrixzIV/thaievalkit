@@ -196,8 +196,13 @@ def cmd_determinism(args) -> int:
 
 
 def cmd_verify(args) -> int:
-    from .verify import apply_verification, milestone_report, render_milestone_report, serve
+    from .verify import (apply_verification, compact_state, milestone_report,
+                         render_milestone_report, serve)
 
+    if args.compact:
+        res = compact_state(args.dir)
+        _print(f"[verify] compacted verification.jsonl: {res['before']} -> {res['after']} records (last write per row kept)")
+        return 0
     if args.status:
         rep = milestone_report(args.dir, data_dir=args.data)
         if args.json:
@@ -307,6 +312,8 @@ def build_parser() -> argparse.ArgumentParser:
                     help="merge verification.jsonl into worksheet.csv + worksheet_meta.json")
     vv.add_argument("--status", action="store_true",
                     help="print progress against the verification milestones")
+    vv.add_argument("--compact", action="store_true",
+                    help="rewrite verification.jsonl with one (last) record per row key")
     vv.add_argument("--json", action="store_true", help="with --status: machine-readable")
     vv.set_defaults(func=cmd_verify)
 

@@ -192,3 +192,22 @@ def test_verify_ui_has_multi_and_copy_controls() -> None:
     assert "multi answer (m)" in html
     assert "0e00" in html and "0e7f" in html  # Thai word-boundary guard in detectOptions
     assert "ข้อ" in html  # clause-label guard
+
+
+def test_compact_state_keeps_last_record_per_key(tmp_path: Path) -> None:
+    import json as _json
+
+    from thaievalkit.verify import compact_state, load_state, save_verdict
+
+    _, data, sdir = _seed(tmp_path)
+    key = _key(sdir, "thai_exam:onet:0")
+    save_verdict(sdir, key, "n", "", item_id="thai_exam:onet:0")
+    save_verdict(sdir, key, "n", "ก", item_id="thai_exam:onet:0")
+    save_verdict(sdir, key, "y", "", item_id="thai_exam:onet:0")
+    lines = (sdir / "verification.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 3
+    res = compact_state(sdir)
+    assert res == {"before": 3, "after": 1}
+    lines = (sdir / "verification.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1 and _json.loads(lines[0])["verify"] == "y"
+    assert load_state(sdir)[key]["verify"] == "y"
