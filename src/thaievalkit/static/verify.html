@@ -239,7 +239,7 @@ async function showRow(i){
   cor.appendChild(el('div','muted small','what did the model actually answer? (optional — click an option, or type; several: A,C)'));
   ROW.options.forEach((o, k) => {
     const b = el('button','optbtn', `[${k+1}] ${o}`);
-    b.onclick = () => decide('n', o);
+    b.onclick = () => decide('n', symbolsFor(ROW.config_id)[k] || o);
     cor.appendChild(b);
   });
   const row2 = el('div','row');
@@ -299,7 +299,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowLeft') { go(-1); }
   else if (/^[1-9]$/.test(e.key)) {
     const k = parseInt(e.key, 10) - 1;
-    if (k < ROW.options.length && SHOWCOR) decide('n', ROW.options[k]);
+    if (k < ROW.options.length && SHOWCOR) decide('n', symbolsFor(ROW.config_id)[k] || ROW.options[k]);
   }
 });
 

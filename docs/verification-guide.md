@@ -96,7 +96,7 @@ y  the extractor's reading is right — including "— unparsed —" when the te
    contains no single valid answer (refusal, empty, list, hedge, out-of-set symbol)
 
 n  the extractor's reading is wrong — you say what the model actually answered:
-     option the model chose / its text                 → corrected "ข"
+     click the option the model chose                  → corrected "ข" (its symbol)
      the model named several options (list)            → corrected "A,B,D"  (m key)
      the text names no valid option at all             → press "no valid answer"
 ```
