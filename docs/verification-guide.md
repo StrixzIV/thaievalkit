@@ -58,8 +58,9 @@ card     [3 / 312] [thai_exam] [Qwen2.5-7B-Instruct · C00] [item id] [verified 
          [2] option text
          …
          raw output             ← the model's exact text, unmodified (the thing you judge)
+                                  [ ⧉ copy raw output ]  ← one click copies the text
          extractor proposed  “ข” → option text     (or "— unparsed —")
-         [ ✓ correct (y) ]  [ ✗ wrong (n) ]  [ skip → ]
+         [ ✓ correct (y) ]  [ ✗ wrong (n) ]  [ multi answer (m) ]  [ skip → ]
          (after n:) option buttons, "other answer text" box, [ none / refusal / unclear ]
 ```
 
@@ -107,7 +108,10 @@ Rules of thumb:
   is **y**.
 * **Never guess.** Unsure → `skip →` and come back; blanks are reported as `unverified`.
   Do not back-fill or fabricate.
-* **Multiple answers are their own category.** Some models (notably Qwen2.5-1.5B-Instruct)
+* **Multiple answers are their own category** — easiest via the **`m`** key or the
+  `multi answer (m)` / `multi → A,B,D` buttons: they detect the option symbols in the raw
+  output and store the comma-separated list automatically. Use the typed box only when
+  the list is unusual (mixed scripts, "all of the above" wording, etc.). Some models (notably Qwen2.5-1.5B-Instruct)
   answer with a list of options (`A, B, D`; `ข. ข้อ ข. และข้อ ค.`) instead of one choice,
   mostly in C08 thinking mode. That is the model's behaviour, not an extractor ambiguity:
   * press **n** (an empty or single-symbol reading is not what the model said);
@@ -136,6 +140,8 @@ Rules of thumb:
 |---|---|
 | `y` | mark correct |
 | `n` | mark wrong (opens correction panel) |
+| `m` | **multiple answer**: marks n and fills `corrected_answer_string` with the option symbols detected in the raw output (`A,B,D`, `ก,ข`, `๑,๒`, `1,3`) — one keystroke for the Qwen2.5-1.5B list rows; if no symbol is detected the typed box opens focused |
+| ⧉ copy raw output | copies the raw output text (for pasting into another tool) |
 | `1`–`5` | in the correction panel: pick that option |
 | `Enter` | in the "other answer text" box: save typed correction |
 | `←` / `→` | previous / next row in the current filter |

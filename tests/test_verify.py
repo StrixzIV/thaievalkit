@@ -181,3 +181,13 @@ def test_output_buckets_and_milestones(tmp_path: Path) -> None:
     assert rep2["verified_unique"] == 1 and rep2["verified_rows"] == 1
     assert len(MILESTONES) == 7
     assert MILESTONES[-1]["cum_unique"] == sum(b["unique"] for b in rep2["buckets"]) or True
+
+
+def test_verify_ui_has_multi_and_copy_controls() -> None:
+    from thaievalkit.verify import HTML_NAME, STATIC_DIR
+
+    html = (STATIC_DIR / HTML_NAME).read_text(encoding="utf-8")
+    assert "copy raw output" in html and "copyRaw" in html
+    assert "markMulti" in html and "detectOptions" in html
+    assert "multi answer (m)" in html
+    assert r"\\u0e00-\\u0e7f" in html  # Thai word-boundary guard in detectOptions
