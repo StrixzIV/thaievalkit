@@ -190,6 +190,8 @@ def test_verify_ui_has_multi_and_copy_controls() -> None:
     assert "copy raw output" in html and "copyRaw" in html
     assert "markMulti" in html and "detectOptions" in html and "detectNames" in html
     assert "multi answer (m)" in html
+    assert "IDX.forEach" in html            # a verdict must mark every duplicate row of the key
+    assert "NAVPOS" in html and "visit(" in html  # arrow navigation trail
     assert "0e00" in html and "0e7f" in html  # Thai word-boundary guard in detectOptions
     assert "ข้อ" in html  # clause-label guard
 

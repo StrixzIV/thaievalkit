@@ -115,8 +115,9 @@ async function load(){
   if (sel.options.length === 1){ [...new Set(IDX.map(r=>r.benchmark))].sort().forEach(b=>sel.appendChild(el('option','',b)).value=b); }
   renderCounts();
   const q = queue();
+  NAV = []; NAVPOS = -1;
   if (!q.length) return showDone();
-  CUR = q[0].i; await showRow(CUR);
+  await visit(q[0].i);
 }
 
 function findNext(dir){
@@ -282,9 +283,22 @@ async function showRow(i){
   renderCounts();
 }
 
+let NAV = [], NAVPOS = -1;
+function visit(i){
+  if (NAV[NAVPOS] !== i) { NAV = NAV.slice(0, NAVPOS + 1); NAV.push(i); NAVPOS = NAV.length - 1; }
+  return showRow(i);
+}
 function go(dir){
-  const n = findNext(dir);
-  if (n >= 0) showRow(n); else showDone();
+  if (dir < 0) {
+    if (NAVPOS > 0) { NAVPOS--; return showRow(NAV[NAVPOS]); }
+    const n = findNext(-1);
+    if (n >= 0) return visit(n);
+    return;
+  }
+  if (NAVPOS + 1 < NAV.length) { NAVPOS++; return showRow(NAV[NAVPOS]); }
+  const n = findNext(1);
+  if (n >= 0) return visit(n);
+  return showDone();
 }
 
 async function decide(v, corrected, advance){
@@ -293,8 +307,7 @@ async function decide(v, corrected, advance){
   const res = await jpost('/api/verify', body);
   if (res.error){ toast(res.error); return; }
   PROG = res.progress;
-  const rec = IDX.find(r => r.key === ROW.key);
-  if (rec){ rec.verify = v; if (corrected !== undefined) rec.corrected_answer = corrected || ''; }
+  IDX.forEach(r => { if (r.key === ROW.key) { r.verify = v; if (corrected !== undefined) r.corrected_answer = corrected || ''; } });
   renderCounts();
   toast(v === 'y' ? 'saved: correct' : v === 'n' ? 'saved: wrong' : 'cleared');
   if (v === 'y' || v === '' || advance) go(1);
@@ -306,6 +319,7 @@ function showDone(){
   app.innerHTML = '';
   const c = el('div','card done');
   c.appendChild(el('div','', 'Nothing left in this view.'));
+  c.appendChild(el('p','muted', 'Press ← to walk back through the rows you have just judged.'));
   c.appendChild(el('p','muted', 'Switch “show” to “all” or “marked n” to review, or run: python -m thaievalkit verify --dir results/stress_set --apply'));
   app.appendChild(c);
 }
