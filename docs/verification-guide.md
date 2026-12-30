@@ -125,6 +125,11 @@ Rules of thumb:
     key option or misses all of them, the category is the same — a multi-answer. The
     scoring tables count a multi-answer as not a single choice (`correct=false`,
     machine-scored); it is not re-graded by hand.
+* **What `corrected_answer_string` means.** It is your verified reading of the model's own
+  output — *what the model actually answered* — **not the answer key**. A single-answer
+  exam can still get a list from the model (`A, C`): record the list verbatim (`A,C`);
+  the key only enters the machine-scored `correct` column, where a list is not a single
+  choice → `correct = false`, whether or not the key is inside it.
 * A correction is optional when you press n ("none / refusal / unclear" is itself the
   correction: it says the output names no valid option).
 * If you press the wrong key: **c** clears the verdict on the current row (or just revisit

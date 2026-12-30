@@ -183,7 +183,7 @@ async function showRow(i){
   if (ROW.model_id) meta.appendChild(el('span','chip', ROW.model_id.split('/').pop() + ' · ' + ROW.config_id));
   meta.appendChild(el('span','muted', ROW.item_id));
   if (ROW.state && ROW.state.verify) meta.appendChild(el('span', 'chip ' + (ROW.state.verify==='y'?'ok':'bad'), ROW.state.verify==='y' ? 'verified y' : 'verified n'));
-  if (ROW.state && ROW.state.corrected_answer) meta.appendChild(el('span','chip ok','correction: ' + ROW.state.corrected_answer));
+  if (ROW.state && ROW.state.corrected_answer) meta.appendChild(el('span','chip ok','model answered: ' + ROW.state.corrected_answer));
   card.appendChild(meta);
 
   if (ROW.context){ const d = el('details'); d.appendChild(el('summary','', 'context (click to expand)')); d.appendChild(el('div','body', ROW.context)); card.appendChild(d); }
@@ -222,7 +222,7 @@ async function showRow(i){
   card.appendChild(act);
 
   const cor = el('div','correction' + (SHOWCOR ? ' show' : ''));
-  cor.appendChild(el('div','muted small','which option is the right answer? (optional)'));
+  cor.appendChild(el('div','muted small','what did the model actually answer? (optional — click an option, or type; several: A,C)'));
   ROW.options.forEach((o, k) => {
     const b = el('button','optbtn', `[${k+1}] ${o}`);
     b.onclick = () => decide('n', o);
