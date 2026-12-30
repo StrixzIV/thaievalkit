@@ -170,6 +170,14 @@ def test_ranking_and_variance_shapes() -> None:
         assert term in var["terms"]
         assert 0.0 <= var["terms"][term]["partial_eta2"] <= 1.0
     assert var["r2_full"] is not None
+    # balanced design -> exact ANOVA: main effects must be non-degenerate, shares sum to 1
+    assert var.get("balanced") is True
+    assert var["terms"]["model"]["partial_eta2"] > 0
+    assert var["terms"]["config"]["partial_eta2"] > 0
+    assert var["residual"]["df"] > 0
+    shares = ([t["share_of_total_ss"] for t in var["terms"].values()]
+              + [var["residual"]["share_of_total_ss"]])
+    assert abs(sum(shares) - 1.0) < 1e-3
 
 
 def test_variance_floor_sentence() -> None:

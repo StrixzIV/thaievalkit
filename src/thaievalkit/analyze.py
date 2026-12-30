@@ -305,13 +305,89 @@ def _ols_ss(X: list[list[float]], y: list[float]) -> tuple[float, int]:
     return ss, rank
 
 
+def _sum_to_zero_codes(keys, levels):
+    """Effect coding: one column per level except the last (+1 on own level, -1 on last)."""
+    cols = []
+    for lv in levels[:-1]:
+        cols.append([1.0 if k == lv else (-1.0 if k == levels[-1] else 0.0) for k in keys])
+    return cols
+
+
+def _balanced_anova(cells: list[tuple[str, str, str, float]]) -> dict:
+    """Classic balanced three-way ANOVA with a model:benchmark interaction.
+
+    cells are (model, benchmark, config, accuracy) with every combination present.
+    Balanced design -> exact sums of squares, no regression needed.
+    """
+    from collections import defaultdict
+
+    y = [c[3] for c in cells]
+    n = len(y)
+    grand = sum(y) / n
+    models = sorted({c[0] for c in cells})
+    benches = sorted({c[1] for c in cells})
+    configs = sorted({c[2] for c in cells})
+
+    def mean_of(pred):
+        vals = [v for v, c in zip(y, cells) if pred(c)]
+        return sum(vals) / len(vals) if vals else 0.0
+
+    ss_total = sum((v - grand) ** 2 for v in y)
+    m_mean = {m: mean_of(lambda c, m=m: c[0] == m) for m in models}
+    b_mean = {b: mean_of(lambda c, b=b: c[1] == b) for b in benches}
+    c_mean = {k: mean_of(lambda c, k=k: c[2] == k) for k in configs}
+    mb_mean = {(m, b): mean_of(lambda c, m=m, b=b: c[0] == m and c[1] == b)
+               for m in models for b in benches}
+
+    ss_model = len(benches) * len(configs) * sum((m_mean[m] - grand) ** 2 for m in models)
+    ss_bench = len(models) * len(configs) * sum((b_mean[b] - grand) ** 2 for b in benches)
+    ss_config = len(models) * len(benches) * sum((c_mean[k] - grand) ** 2 for k in configs)
+    ss_mb = len(configs) * sum(
+        (mb_mean[(m, b)] - m_mean[m] - b_mean[b] + grand) ** 2
+        for m in models for b in benches
+    )
+    ss_resid = ss_total - ss_model - ss_bench - ss_config - ss_mb
+
+    def term(ss, df):
+        return {
+            "df": df,
+            "ss": round(ss, 8),
+            "partial_eta2": round(ss / (ss + ss_resid), 6) if (ss + ss_resid) > 0 else None,
+            "share_of_total_ss": round(ss / ss_total, 6) if ss_total > 0 else None,
+        }
+
+    return {
+        "design": "accuracy ~ model + benchmark + config + model:benchmark (balanced ANOVA)",
+        "n_cells": n,
+        "n_models": len(models),
+        "n_benchmarks": len(benches),
+        "n_configs": len(configs),
+        "balanced": True,
+        "ss_total": round(ss_total, 8),
+        "ss_residual": round(ss_resid, 8),
+        "r2_full": round((ss_total - ss_resid) / ss_total, 6) if ss_total > 0 else None,
+        "terms": {
+            "model": term(ss_model, len(models) - 1),
+            "benchmark": term(ss_bench, len(benches) - 1),
+            "config": term(ss_config, len(configs) - 1),
+            "model_x_benchmark": term(ss_mb, (len(models) - 1) * (len(benches) - 1)),
+        },
+        "residual": {
+            "df": n - (1 + (len(models) - 1) + (len(benches) - 1) + (len(configs) - 1)
+                       + (len(models) - 1) * (len(benches) - 1)),
+            "ss": round(ss_resid, 8),
+            "share_of_total_ss": round(ss_resid / ss_total, 6) if ss_total > 0 else None,
+        },
+    }
+
+
 def compute_variance(records: list[CellResult]) -> dict:
     """Variance decomposition on cell accuracy (partial eta^2 per factor).
 
     Design: accuracy ~ model + benchmark + config + model:benchmark.
-    Unbalanced cells are handled with drop-one (type-III style) sums of squares:
-    SS_term = SS(reduced) - SS(full), df = rank(full) - rank(reduced),
-    partial_eta2 = SS_term / (SS_term + SS_residual_full).
+    Balanced cells (all combinations present) use exact balanced ANOVA; otherwise a
+    type-III drop-one SS via sum-to-zero (effect) coding, so the interaction does not
+    alias the main effects. partial_eta2 = SS_term / (SS_term + SS_residual_full).
     """
     groups = _group_cells(records)
     keys, y = [], []
@@ -325,24 +401,28 @@ def compute_variance(records: list[CellResult]) -> dict:
     models = sorted({k[0] for k in keys})
     benchmarks = sorted({k[1] for k in keys})
     configs = sorted({k[2] for k in keys})
+    cells = [(k[0], k[1], k[2], v) for k, v in zip(keys, y)]
+    balanced = n == len(models) * len(benchmarks) * len(configs)
+    if balanced:
+        return _balanced_anova(cells)
+
+    # unbalanced fallback: type-III SS via sum-to-zero (effect) coding
     mb_pairs = sorted({(k[0], k[1]) for k in keys})
-
     one = [1.0] * n
-    terms: dict[str, list[list[float]]] = {
-        "model": _dummy_cols([k[0] for k in keys], models),
-        "benchmark": _dummy_cols([k[1] for k in keys], benchmarks),
-        "config": _dummy_cols([k[2] for k in keys], configs),
-        "model_x_benchmark": _dummy_cols([(k[0], k[1]) for k in keys], mb_pairs),
-    }
+    m_codes = _sum_to_zero_codes([k[0] for k in keys], models)
+    b_codes = _sum_to_zero_codes([k[1] for k in keys], benchmarks)
+    c_codes = _sum_to_zero_codes([k[2] for k in keys], configs)
+    mb_codes = [[a * b for a, b in zip(mc, bc)] for mc in m_codes for bc in b_codes]
+    terms = {"model": m_codes, "benchmark": b_codes, "config": c_codes,
+             "model_x_benchmark": mb_codes}
 
-    full_cols: list[list[float]] = [one]
+    full_cols = [one]
     for cols in terms.values():
         full_cols.extend(cols)
     X_full = [[full_cols[j][i] for j in range(len(full_cols))] for i in range(n)]
     ss_resid_full, rank_full = _ols_ss(X_full, y)
     y_mean = sum(y) / n
     ss_total = sum((v - y_mean) ** 2 for v in y)
-    ss_explained = ss_total - ss_resid_full
 
     out_terms: dict[str, dict] = {}
     for name, cols in terms.items():
@@ -353,9 +433,8 @@ def compute_variance(records: list[CellResult]) -> dict:
         X_red = [[reduced_cols[j][i] for j in range(len(reduced_cols))] for i in range(n)]
         ss_red, rank_red = _ols_ss(X_red, y)
         ss_term = max(ss_red - ss_resid_full, 0.0)
-        df = max(rank_full - rank_red, 0)
         out_terms[name] = {
-            "df": df,
+            "df": max(rank_full - rank_red, 0),
             "ss": round(ss_term, 8),
             "partial_eta2": round(ss_term / (ss_term + ss_resid_full), 6)
             if (ss_term + ss_resid_full) > 0 else None,
@@ -363,14 +442,15 @@ def compute_variance(records: list[CellResult]) -> dict:
         }
 
     return {
-        "design": "accuracy ~ model + benchmark + config + model:benchmark",
+        "design": "accuracy ~ model + benchmark + config + model:benchmark (type-III, effect coding)",
         "n_cells": n,
         "n_models": len(models),
         "n_benchmarks": len(benchmarks),
         "n_configs": len(configs),
+        "balanced": False,
         "ss_total": round(ss_total, 8),
         "ss_residual": round(ss_resid_full, 8),
-        "r2_full": round(ss_explained / ss_total, 6) if ss_total > 0 else None,
+        "r2_full": round((ss_total - ss_resid_full) / ss_total, 6) if ss_total > 0 else None,
         "terms": out_terms,
         "residual": {
             "df": n - rank_full,
