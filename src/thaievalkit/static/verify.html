@@ -145,10 +145,23 @@ function detectOptions(raw, cid){
   }
   return out;
 }
+function detectNames(raw, options, cid){
+  // option symbols named literally, plus option texts that appear in the output
+  const syms = symbolsFor(cid);
+  const seen = new Set(), out = [];
+  const add = s => { if (s && !seen.has(s)) { seen.add(s); out.push(s); } };
+  detectOptions(raw, cid).forEach(add);
+  const low = String(raw || '').toLowerCase();
+  (options || []).forEach((o, k) => {
+    const t = String(o || '').trim().toLowerCase();
+    if (t.length >= 3 && low.includes(t)) add(syms[k]);
+  });
+  return out.sort((a, b) => syms.indexOf(a) - syms.indexOf(b));
+}
 function markMulti(forceCorrection){
   // one-click "model listed several options": n + corrected_answer = the detected list
   if (!ROW) return;
-  const found = detectOptions(ROW.raw_output, ROW.config_id);
+  const found = detectNames(ROW.raw_output, ROW.options, ROW.config_id);
   if (found.length >= 2) return decide('n', found.join(','), true);
   if (found.length === 1) return decide('n', found[0], true);
   toast('no option symbols detected — type them');

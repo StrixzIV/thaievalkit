@@ -129,7 +129,8 @@ Rules of thumb:
   an extractor ambiguity; it is its own category:
   * press **n** (an empty or single-symbol reading is not what the model said);
   * the **m** key (or the `multi answer (m)` / `multi → A,B,D` buttons) records the
-    detected option symbols as a comma-separated list in the config's own symbol set:
+    detected options (symbols, or option texts that appear in the output) as a
+    comma-separated list in the config's own symbol set:
     `A,B,D` · `ก,ข` · `๑,๒` · `1,3`; use the typed box for unusual lists;
   * do **not** pick one option, and do **not** press *no valid answer* — that button is for
     text naming no valid option at all;

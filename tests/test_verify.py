@@ -188,6 +188,6 @@ def test_verify_ui_has_multi_and_copy_controls() -> None:
 
     html = (STATIC_DIR / HTML_NAME).read_text(encoding="utf-8")
     assert "copy raw output" in html and "copyRaw" in html
-    assert "markMulti" in html and "detectOptions" in html
+    assert "markMulti" in html and "detectOptions" in html and "detectNames" in html
     assert "multi answer (m)" in html
     assert r"\\u0e00-\\u0e7f" in html  # Thai word-boundary guard in detectOptions
