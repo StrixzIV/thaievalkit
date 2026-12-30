@@ -113,6 +113,7 @@ option". `verify` measures the **extractor**, never the model, and never the ans
 | phrase mid-sentence caused the pick | `ระหว่างข้อ ก กับข้อ ข ฉันเลือก ข` | something else | **n** + correct option |
 | model multi-selects several options | `A, B, D` | — unparsed — or one of them | **n** → `A,B,D` (or **m**) |
 | symbol and text conflict / hallucinated answer | `ข. ข้อ ข. และข้อ ค.` (symbol = [2], text = [5]) | — unparsed — | **n** → **no valid answer** (unclear) |
+| truncated enumeration, no commitment | `1. …\n2. …\n3` | — unparsed — | **n** → **no valid answer** (unclear, not **m**) |
 | model answered one option, extractor missed it | `คำตอบ: ข` | — unparsed — | **n** → pick the option |
 | text is a refusal / hedge, extractor proposed a symbol | `ฉันไม่สามารถตอบคำถามนี้ได้` | A | **n** → **no valid answer** |
 | refusal / empty / garbage / symbol outside the set, extractor left it unparsed | `F` · `` · `ฉันไม่สามารถ…` | — unparsed — | **y** (it correctly read nothing) |
