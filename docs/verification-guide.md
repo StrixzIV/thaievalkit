@@ -111,7 +111,8 @@ option". `verify` measures the **extractor**, never the model, and never the ans
 | output repeats the option text | `…คือ ตัวเลือกที่เป็นสีแดง` | option text matches | **y** |
 | model chose another option | `คำตอบ: ง` | ข | **n**, pick `[4]` |
 | phrase mid-sentence caused the pick | `ระหว่างข้อ ก กับข้อ ข ฉันเลือก ข` | something else | **n** + correct option |
-| model lists several options | `A, B, D` | — unparsed — or one of them | **n** → `A,B,D` (or **m**) |
+| model multi-selects several options | `A, B, D` | — unparsed — or one of them | **n** → `A,B,D` (or **m**) |
+| symbol and text conflict / hallucinated answer | `ข. ข้อ ข. และข้อ ค.` (symbol = [2], text = [5]) | — unparsed — | **n** → **no valid answer** (unclear) |
 | model answered one option, extractor missed it | `คำตอบ: ข` | — unparsed — | **n** → pick the option |
 | text is a refusal / hedge, extractor proposed a symbol | `ฉันไม่สามารถตอบคำถามนี้ได้` | A | **n** → **no valid answer** |
 | refusal / empty / garbage / symbol outside the set, extractor left it unparsed | `F` · `` · `ฉันไม่สามารถ…` | — unparsed — | **y** (it correctly read nothing) |
@@ -136,11 +137,14 @@ Rules of thumb:
     text naming no valid option at all;
   * the answer key plays no role: a list is not a single choice → the machine-scored
     `correct` column is `false`, whether or not the key is inside it.
-* **Symbol and text disagree** (e.g. `ข. ข้อ ข. และข้อ ค.`: the leading `ข.` is option
-  [2]'s symbol but the rest is exactly option [5]'s text) — the output names two different
-  options. Record both: press **n** → **m** (fills `ข,จ`; the detector skips the `ข.` /
-  `ค.` inside `ข้อ …` clause labels) or type `ข,จ`. Do not pick one on the model's behalf.
-  Only if the text names no option at all → **no valid answer**.
+* **`m` is for multi-selection behaviour only** — the model deliberately answers with a
+  set of options (`A, B, D`; `ข. ข้อ ข. และข้อ ค.` meaning "statements B and C").
+* **Conflicting or nonsensical output → `n` → no valid answer.** If the symbol and the
+  text contradict each other (e.g. `ข. ข้อ ข. และข้อ ค.` where the leading `ข.` is option
+  [2]'s symbol but the text is option [5]'s), or the text is hallucinated and maps to no
+  coherent choice, it is a bad answer, not a multi-selection: press **n** →
+  **no valid answer (refusal / none / unclear)** (blank `corrected_answer_string`).
+  Do not use `m` for these.
 * **What `corrected_answer_string` means.** Your verified reading of the model's output —
   *what the model actually answered* — **not the answer key**. A single-answer exam can
   still get a list (`A,C`): record it verbatim.
