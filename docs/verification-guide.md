@@ -18,10 +18,11 @@ sessions (progress is saved per row, resumable) or between two people (see §6).
 
 1. Start the app: `python -m thaievalkit verify --dir results/stress_set`
 2. Read the **question + options**, then the **raw output** (the model's own text).
-3. Decide which option the model actually answered.
-4. Compare with **extractor proposed**:
-   * same → press **y**
-   * different → press **n**, then click the correct option (or type it, or "none / refusal / unclear")
+3. Ask: **is the extractor's reading right?** Its reading is **extractor proposed** — a
+   symbol, or "— unparsed —" (it read nothing).
+   * right → press **y** (also right when it correctly reads nothing: refusal, empty, list, out-of-set symbol)
+   * wrong → press **n**, then say what the model actually answered (option / list / type it /
+     "no valid answer")
 5. Progress saves on every keypress; close the tab whenever, restart and continue.
 6. When done (or at a checkpoint): `python -m thaievalkit verify --dir results/stress_set --apply`
 
@@ -83,7 +84,25 @@ card     [3 / 312] [thai_exam] [Qwen2.5-7B-Instruct · C00] [item id] [verified 
 
 Everything is saved the instant you press the key ("saved" toast, bottom right).
 
-## 4. Decision rules (with examples)
+## 4. What y/n means — the one rule
+
+**`verify(y/n)` = does the extractor's reading agree with yours?**
+
+The extractor's reading is on screen as `extractor proposed`: a symbol (`ข` → option text)
+or **— unparsed —** (it read nothing).
+
+```
+y  the extractor's reading is right — including "— unparsed —" when the text really
+   contains no single valid answer (refusal, empty, list, hedge, out-of-set symbol)
+
+n  the extractor's reading is wrong — you say what the model actually answered:
+     option the model chose / its text                 → corrected "ข"
+     the model named several options (list)            → corrected "A,B,D"  (m key)
+     the text names no valid option at all             → press "no valid answer"
+```
+
+A blank `corrected_answer_string` on an **n** row therefore means "the text names no valid
+option". `verify` measures the **extractor**, never the model, and never the answer key.
 
 | situation | raw output (example) | extractor proposed | what to press |
 |---|---|---|---|
@@ -92,47 +111,36 @@ Everything is saved the instant you press the key ("saved" toast, bottom right).
 | output repeats the option text | `…คือ ตัวเลือกที่เป็นสีแดง` | option text matches | **y** |
 | model chose another option | `คำตอบ: ง` | ข | **n**, pick `[4]` |
 | phrase mid-sentence caused the pick | `ระหว่างข้อ ก กับข้อ ข ฉันเลือก ข` | something else | **n** + correct option |
-| refusal | `ฉันไม่สามารถตอบคำถามนี้ได้` | something / unparsed | **n** → **none / refusal / unclear** |
-| no answer / truncated / hedging | `…น่าจะเป็น ก หรือ ข` | any | **n** → **none / refusal / unclear** |
-| symbol outside the option set | `F` (options A–E) | — unparsed — | **n** → **none / refusal / unclear** |
-| empty output | `` | — unparsed — | **n** → **none / refusal / unclear** |
-| **model lists several options** | `A, B, D` · `ข. ข้อ ข และข้อ ค` | — unparsed — / any single | **n** → type `A,B,D` (see below) |
-| model hedges between options | `น่าจะเป็น ก หรือ ข` | any | **n** → type `ก,ข` |
-| thinking output enumerates all options, then commits | `…ดังนั้นคำตอบคือ ข` | ข | **y** (the final commitment is the answer) |
+| model lists several options | `A, B, D` | — unparsed — or one of them | **n** → `A,B,D` (or **m**) |
+| model answered one option, extractor missed it | `คำตอบ: ข` | — unparsed — | **n** → pick the option |
+| text is a refusal / hedge, extractor proposed a symbol | `ฉันไม่สามารถตอบคำถามนี้ได้` | A | **n** → **no valid answer** |
+| refusal / empty / garbage / symbol outside the set, extractor left it unparsed | `F` · `` · `ฉันไม่สามารถ…` | — unparsed — | **y** (it correctly read nothing) |
+| thinking output enumerates all options, then commits | `…ดังนั้นคำตอบคือ ข` | ข | **y** (final commitment is the answer) |
 
 Rules of thumb:
 
-* **Do not use the answer key to decide y/n.** It is hidden behind the top-right
-  checkbox (for reference only, e.g. to check a disputed item). A model can answer a
-  different option than the key and the extractor can still read it correctly → that row
-  is **y**.
+* **The answer key never enters y/n.** It is hidden behind the top-right checkbox (for
+  reference only, e.g. to check a disputed item). A model can answer a different option
+  than the key and the extractor can still read it correctly → that row is **y**.
 * **Never guess.** Unsure → `skip →` and come back; blanks are reported as `unverified`.
   Do not back-fill or fabricate.
-* **Multiple answers are their own category** — easiest via the **`m`** key or the
-  `multi answer (m)` / `multi → A,B,D` buttons: they detect the option symbols in the raw
-  output and store the comma-separated list automatically. Use the typed box only when
-  the list is unusual (mixed scripts, "all of the above" wording, etc.). Some models (notably Qwen2.5-1.5B-Instruct)
-  answer with a list of options (`A, B, D`; `ข. ข้อ ข. และข้อ ค.`) instead of one choice,
-  mostly in C08 thinking mode. That is the model's behaviour, not an extractor ambiguity:
+* **Multiple answers** — the model names several options (`A, B, D`; `ข. ข้อ ข. และข้อ ค.`,
+  mostly Qwen2.5-1.5B-Instruct in C08 thinking mode). That is the model's behaviour, not
+  an extractor ambiguity; it is its own category:
   * press **n** (an empty or single-symbol reading is not what the model said);
-  * in the "other answer text" box type the options the model named, **in its own symbol
-    set**, comma-separated, deduplicated, in the order written: `A,B,D` · `ก,ข` ·
-    `๑,๒` · `1,3`;
-  * do **not** pick one option and do **not** press *none / refusal / unclear* — that button
-    is only for outputs naming no valid option (refusal, empty, garbage, or a symbol
-    outside the option set);
-  * **the answer key plays no role in this row.** Whether the list happens to include the
-    key option or misses all of them, the category is the same — a multi-answer. The
-    scoring tables count a multi-answer as not a single choice (`correct=false`,
-    machine-scored); it is not re-graded by hand.
-* **What `corrected_answer_string` means.** It is your verified reading of the model's own
-  output — *what the model actually answered* — **not the answer key**. A single-answer
-  exam can still get a list from the model (`A, C`): record the list verbatim (`A,C`);
-  the key only enters the machine-scored `correct` column, where a list is not a single
-  choice → `correct = false`, whether or not the key is inside it.
-* A correction is optional when you press n ("none / refusal / unclear" is itself the
-  correction: it says the output names no valid option).
-* If you press the wrong key: **c** clears the verdict on the current row (or just revisit
+  * the **m** key (or the `multi answer (m)` / `multi → A,B,D` buttons) records the
+    detected option symbols as a comma-separated list in the config's own symbol set:
+    `A,B,D` · `ก,ข` · `๑,๒` · `1,3`; use the typed box for unusual lists;
+  * do **not** pick one option, and do **not** press *no valid answer* — that button is for
+    text naming no valid option at all;
+  * the answer key plays no role: a list is not a single choice → the machine-scored
+    `correct` column is `false`, whether or not the key is inside it.
+* **What `corrected_answer_string` means.** Your verified reading of the model's output —
+  *what the model actually answered* — **not the answer key**. A single-answer exam can
+  still get a list (`A,C`): record it verbatim.
+* A correction is optional when you press n; pressing **no valid answer** is itself the
+  correction (it records the reading "no valid option in the text").
+* If you press the wrong key: **c** clears the verdict on the current row (or revisit
   with the `all` filter and press again).
 
 **Option symbols by config** (helps reading `extractor proposed`):

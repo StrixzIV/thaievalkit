@@ -212,10 +212,11 @@ async function showRow(i){
   prop.appendChild(el('span','muted','extractor proposed'));
   prop.appendChild(el('b','', sym + (ROW.proposed_option_text ? ' → ' + ROW.proposed_option_text : '')));
   card.appendChild(prop);
+  card.appendChild(el('div','hint', 'y = this reading is right (also when it correctly reads "no answer") · n = wrong → then record what the model actually answered'));
 
   const act = el('div','actions');
-  const by = el('button','big yes', '✓ correct (y)'); by.onclick = () => decide('y');
-  const bn = el('button','big no', '✗ wrong (n)'); bn.onclick = () => { decide('n'); };
+  const by = el('button','big yes', '✓ reading right (y)'); by.onclick = () => decide('y');
+  const bn = el('button','big no', '✗ reading wrong (n)'); bn.onclick = () => { decide('n'); };
   const bm = el('button','', 'multi answer (m)'); bm.onclick = () => markMulti();
   const bs = el('button','', 'skip →'); bs.onclick = () => go(1);
   act.appendChild(by); act.appendChild(bn); act.appendChild(bm); act.appendChild(bs);
@@ -231,7 +232,7 @@ async function showRow(i){
   const row2 = el('div','row');
   const inp = el('input'); inp.placeholder = 'other answer text — several options: A,B,D (Enter)'; inp.style.minWidth = '280px';
   inp.onkeydown = (e) => { if (e.key === 'Enter') decide('n', inp.value.trim()); };
-  const bnone = el('button','', 'none / refusal / unclear');
+  const bnone = el('button','', 'no valid answer (refusal / none / unclear)');
   bnone.onclick = () => decide('n', '', true);
   const bmulti = el('button','', 'multi → A,B,D');
   bmulti.onclick = () => markMulti(true);

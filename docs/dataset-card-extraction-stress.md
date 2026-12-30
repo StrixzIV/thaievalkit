@@ -25,7 +25,8 @@ extractor before trusting any ThaiMLA numbers (scope memo byproduct 2).
 | `raw_output` | the model's raw text (unmodified) |
 | `gold_option_text` | the option text at the gold index (from `data/raw/*.jsonl`) |
 | `proposed_answer_string` | the symbol the extractor proposed (empty if unparsed) |
-| `verify(y/n)` | **filled by the human verifier** — blank = unverified |
+| `corrected_answer_string` | the human-verified reading of the model's output — an option, a comma-separated list (`A,C`) for a multi-answer, or empty for "no valid option" — never the answer key |
+| `verify(y/n)` | **filled by the human verifier** — y = the extractor's reading (symbol, or nothing) matches the human's reading of `raw_output`; n = it does not (then `corrected_answer_string` = what the model actually answered, or blank = no valid option). Blank = unverified |
 
 ## Verification protocol
 
