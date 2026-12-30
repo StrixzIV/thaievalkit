@@ -93,8 +93,9 @@ function toast(msg){ const t = document.getElementById('toast'); t.textContent =
 
 function renderCounts(){
   const p = PROG; 
-  document.getElementById('counts').textContent = `${p.verified || 0} / ${p.total || 0} verified · ${p.no || 0} marked n · ${p.remaining || 0} left`;
-  document.getElementById('bar').style.width = p.total ? (100*(p.verified||0)/p.total).toFixed(1)+'%' : '0%';
+  const uniq = p.unique_total ? ` (${p.unique_verified || 0} / ${p.unique_total} unique)` : '';
+  document.getElementById('counts').textContent = `${p.verified || 0} / ${p.total || 0} rows verified${uniq} · ${p.no || 0} marked n · ${p.remaining || 0} left`;
+  document.getElementById('bar').style.width = p.unique_total ? (100*(p.unique_verified||0)/p.unique_total).toFixed(1)+'%' : '0%';
 }
 
 function queue(){

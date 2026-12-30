@@ -196,8 +196,15 @@ def cmd_determinism(args) -> int:
 
 
 def cmd_verify(args) -> int:
-    from .verify import apply_verification, serve
+    from .verify import apply_verification, milestone_report, render_milestone_report, serve
 
+    if args.status:
+        rep = milestone_report(args.dir, data_dir=args.data)
+        if args.json:
+            _print(json.dumps(rep, ensure_ascii=False, indent=2))
+        else:
+            _print(render_milestone_report(rep))
+        return 0
     if args.apply:
         res = apply_verification(args.dir)
         _print(f"[verify] applied: {json.dumps(res['progress'], ensure_ascii=False)} -> {res['worksheet']}")
@@ -298,6 +305,9 @@ def build_parser() -> argparse.ArgumentParser:
     vv.add_argument("--no-open", action="store_true")
     vv.add_argument("--apply", action="store_true",
                     help="merge verification.jsonl into worksheet.csv + worksheet_meta.json")
+    vv.add_argument("--status", action="store_true",
+                    help="print progress against the verification milestones")
+    vv.add_argument("--json", action="store_true", help="with --status: machine-readable")
     vv.set_defaults(func=cmd_verify)
 
     h = sub.add_parser("handoff", help="build the handoff bundle (§14)")

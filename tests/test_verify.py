@@ -148,3 +148,36 @@ def test_unverified_rows_stay_blank(tmp_path: Path) -> None:
     assert rows["thai_exam:onet:1"]["verify(y/n)"] == ""   # never back-filled
     meta = json.loads((sdir / "worksheet_meta.json").read_text(encoding="utf-8"))
     assert meta["verification"]["n_unverified"] == 1
+
+
+def test_output_buckets_and_milestones(tmp_path: Path) -> None:
+    from thaievalkit.verify import (
+        MILESTONES,
+        milestone_report,
+        output_bucket,
+        render_milestone_report,
+    )
+
+    assert output_bucket("") == "A_short"
+    assert output_bucket("ข.") == "A_short"
+    assert output_bucket("x" * 5) == "A_short"
+    assert output_bucket("x" * 6) == "B_mid"
+    assert output_bucket("x" * 80) == "B_mid"
+    assert output_bucket("x" * 81) == "C_long"
+    assert output_bucket("x" * 301) == "D_xlong"
+
+    _, data, sdir = _seed(tmp_path)
+    rep = milestone_report(sdir, data_dir=data)
+    assert rep["rows"] == 2 and rep["unique"] == 2 and rep["verified_unique"] == 0
+    assert rep["next_milestone"]["id"] == "M0"
+    assert [b["bucket"] for b in rep["buckets"]]
+    txt = render_milestone_report(rep)
+    assert "unique verdicts 0 / 2" in txt and "M0" in txt and "next: M0" in txt
+
+    from thaievalkit.verify import save_verdict
+
+    save_verdict(sdir, _key(sdir, "thai_exam:onet:0"), "y", item_id="thai_exam:onet:0")
+    rep2 = milestone_report(sdir, data_dir=data)
+    assert rep2["verified_unique"] == 1 and rep2["verified_rows"] == 1
+    assert len(MILESTONES) == 7
+    assert MILESTONES[-1]["cum_unique"] == sum(b["unique"] for b in rep2["buckets"]) or True

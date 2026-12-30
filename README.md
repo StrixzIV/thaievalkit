@@ -88,6 +88,7 @@ After `stress` writes `results/stress_set/worksheet.csv` (contract columns) and
 ```bash
 python -m thaievalkit verify --dir results/stress_set      # local webapp on http://127.0.0.1:8765
 python -m thaievalkit verify --dir results/stress_set --apply   # merge verdicts back into worksheet.csv
+python -m thaievalkit verify --dir results/stress_set --status  # progress vs the milestones (docs/verification-milestones.md)
 ```
 
 * keys: `y` correct · `n` wrong · `←/→` move · `1–5` pick the correct option when marking `n`;

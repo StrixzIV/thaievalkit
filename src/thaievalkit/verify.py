@@ -138,8 +138,133 @@ def progress(rows: list[dict], state: dict[str, dict]) -> dict:
     y = sum(1 for r in rows if state.get(r["key"], {}).get("verify") == "y")
     no = sum(1 for r in rows if state.get(r["key"], {}).get("verify") == "n")
     corrected = sum(1 for r in rows if state.get(r["key"], {}).get("corrected_answer"))
+    uniq = {r["key"] for r in rows}
+    uniq_done = sum(1 for k in uniq
+                    if state.get(k, {}).get("verify") in ("y", "n"))
     return {"total": n, "yes": y, "no": no, "verified": y + no,
-            "remaining": n - y - no, "corrected": corrected}
+            "remaining": n - y - no, "corrected": corrected,
+            "unique_total": len(uniq), "unique_verified": uniq_done,
+            "unique_remaining": len(uniq) - uniq_done}
+
+
+# --- milestones ---------------------------------------------------------------------------
+
+def output_bucket(raw: str) -> str:
+    """Effort bucket by output length (the same split the milestone plan uses)."""
+    n = len(raw)
+    if n <= 5:
+        return "A_short"
+    if n <= 80:
+        return "B_mid"
+    if n <= 300:
+        return "C_long"
+    return "D_xlong"
+
+
+# Stage plan: cumulative targets in UNIQUE verdicts (identical item+raw_output collapse).
+MILESTONES = [
+    {"id": "M0", "name": "calibration", "cum_unique": 60, "min": None, "max": 60,
+     "gate": "rubric locked; 2 reviewers, 30 double-coded, agreement >= 90 % (kappa >= 0.80)"},
+    {"id": "M1", "name": "contract sample", "cum_unique": 300, "min": None, "max": 300,
+     "gate": "all 16 configs >= 5 verdicts, all 5 benchmarks >= 40; extractor error table + "
+             "strict-parser loss bound; 10 % double-coded"},
+    {"id": "M2", "name": "short outputs (<=5 chars)", "cum_unique": 2597,
+     "min": None, "max": 5, "complete_bucket": "A_short", "gate": "bucket A 100 %, spot-check 10 %"},
+    {"id": "M3", "name": "mid outputs (6-80 chars)", "cum_unique": 3975,
+     "min": 6, "max": 80, "complete_bucket": "B_mid", "gate": "bucket B 100 %, spot-check 10 %"},
+    {"id": "M4", "name": "long outputs (81-300 chars)", "cum_unique": 5358,
+     "min": 81, "max": 300, "complete_bucket": "C_long", "gate": "bucket C 100 %, spot-check 10 %"},
+    {"id": "M5", "name": "very long / thinking (>300 chars)", "cum_unique": 5635,
+     "min": 301, "max": None, "complete_bucket": "D_xlong", "gate": "bucket D 100 %, spot-check 10 %"},
+    {"id": "M6", "name": "close-out", "cum_unique": 5635, "min": None, "max": None,
+     "gate": "verify --apply, agreement report, dataset card counts, HF upload"},
+]
+
+
+def milestone_report(stress_dir: str | Path, data_dir: str | Path | None = "data") -> dict:
+    rows = load_rows(stress_dir, data_dir=data_dir)
+    state = load_state(stress_dir)
+    by_key: dict[str, dict] = {}
+    for r in rows:
+        by_key.setdefault(r["key"], r)
+    done_keys = {k for k in by_key if state.get(k, {}).get("verify") in ("y", "n")}
+
+    buckets: dict[str, dict] = {}
+    for k, r in by_key.items():
+        b = output_bucket(r["raw_output"])
+        d = buckets.setdefault(b, {"bucket": b, "unique": 0, "verified": 0,
+                                   "rows": 0, "rows_verified": 0})
+        d["unique"] += 1
+        if k in done_keys:
+            d["verified"] += 1
+    # rows per bucket (counts every row, including duplicates of a verified key)
+    for r in rows:
+        b = output_bucket(r["raw_output"])
+        buckets[b]["rows"] += 1
+        if r["key"] in done_keys:
+            buckets[b]["rows_verified"] += 1
+
+    prog = progress(rows, state)
+    stages = []
+    for m in MILESTONES:
+        s = dict(m)
+        s["reached"] = prog["unique_verified"] >= m["cum_unique"]
+        if m.get("complete_bucket"):
+            b = buckets.get(m["complete_bucket"], {})
+            s["bucket"] = b.get("bucket")
+            s["bucket_unique"] = b.get("unique", 0)
+            s["bucket_verified"] = b.get("verified", 0)
+        stages.append(s)
+
+    benchmarks: dict[str, dict] = {}
+    configs: dict[str, dict] = {}
+    for r in rows:
+        b = benchmarks.setdefault(r["benchmark"], {"rows": 0, "verified": 0})
+        c = configs.setdefault(r.get("config_id") or "?", {"rows": 0, "verified": 0})
+        b["rows"] += 1
+        c["rows"] += 1
+        if r["key"] in done_keys:
+            b["verified"] += 1
+            c["verified"] += 1
+
+    return {
+        "rows": prog["total"], "unique": prog["unique_total"],
+        "verified_rows": prog["verified"], "verified_unique": prog["unique_verified"],
+        "unique_remaining": prog["unique_remaining"],
+        "percent_unique": round(100 * prog["unique_verified"] / max(prog["unique_total"], 1), 1),
+        "buckets": [buckets[b] for b in sorted(buckets)],
+        "stages": stages,
+        "benchmarks": benchmarks, "configs": configs,
+        "next_milestone": next((s for s in stages if not s["reached"]), None),
+    }
+
+
+def render_milestone_report(rep: dict) -> str:
+    lines = []
+    lines.append(f"rows {rep['verified_rows']} / {rep['rows']} verified  ·  "
+                 f"unique verdicts {rep['verified_unique']} / {rep['unique']} "
+                 f"({rep['percent_unique']} %)")
+    lines.append("")
+    lines.append(f"{'bucket':8s} {'unique':>7s} {'done':>7s} {'rows':>7s} {'rows done':>10s}")
+    for b in rep["buckets"]:
+        lines.append(f"{b['bucket']:8s} {b['unique']:7d} {b['verified']:7d} "
+                     f"{b['rows']:7d} {b['rows_verified']:10d}")
+    lines.append("")
+    lines.append(f"{'stage':4s} {'target':>7s} {'reached':>8s}  {'name':32s} gate")
+    for s in rep["stages"]:
+        lines.append(f"{s['id']:4s} {s['cum_unique']:7d} {'yes' if s['reached'] else 'no':>8s}  "
+                     f"{s['name']:32s} {s['gate']}")
+    nxt = rep.get("next_milestone")
+    lines.append("")
+    lines.append("next: " + (f"{nxt['id']} {nxt['name']} — target {nxt['cum_unique']} unique verdicts"
+                             f" (need {max(nxt['cum_unique'] - rep['verified_unique'], 0)} more)"
+                             if nxt else "all milestones reached — run verify --apply"))
+    lines.append("")
+    lines.append("by benchmark (rows): " + "  ".join(
+        f"{k} {v['verified']}/{v['rows']}" for k, v in sorted(rep["benchmarks"].items())))
+    lines.append("by config (rows):    " + "  ".join(
+        f"{k} {v['verified']}/{v['rows']}" for k, v in sorted(rep["configs"].items())))
+    return "\n".join(lines)
 
 
 # --- apply --------------------------------------------------------------------------------

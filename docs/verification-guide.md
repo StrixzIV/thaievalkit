@@ -152,6 +152,12 @@ python -m thaievalkit verify --dir results/stress_set --apply
   `n_unverified`, `n_corrected`, `applied_at`;
 * blank rows stay blank → reported as `unverified`. Applying twice is idempotent.
 
+Progress against the stage targets (see `docs/verification-milestones.md`):
+
+```bash
+python -m thaievalkit verify --dir results/stress_set --status
+```
+
 Check the result: header counts in the app, then
 
 ```bash
