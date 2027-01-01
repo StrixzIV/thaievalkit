@@ -1,7 +1,7 @@
 """Handoff bundle (§14).
 
     handoffs/thaievalkit/<YYYYMMDD>/
-    ├── thai-evalkit-<git-sha>.tar.gz     # repo (no data/) + results/ + REPORT.md + LOGS/
+    ├── thai-evalkit-<git-sha>.tar.gz     # repo (no data/) + results/ + docs/REPORT.md + docs/logs/
     ├── manifest.json
     ├── summary/  (scores.csv, deltas.csv, extraction_effect.csv, ranking.json,
     │              variance.json, variance_floor.md)
@@ -37,7 +37,7 @@ def _repo_root() -> Path:
 
 def _ignore_repo(root: Path):
     skip_dirs = {".git", "data", "results", "handoffs", "__pycache__", ".pytest_cache",
-                 ".venv", "build", "dist", ".mypy_cache", ".ruff_cache", "LOGS"}
+                 ".venv", "build", "dist", ".mypy_cache", ".ruff_cache"}
 
     def ignore(dirpath: str, names: list[str]) -> set[str]:
         out = set()
@@ -66,7 +66,7 @@ def build_handoff(results_dir: str | Path = "results",
     # 1. summary tables (regenerated, never hand-edited) + REPORT.md
     summary_dir = results_dir / "summary"
     analyze(results_dir, summary_dir, subsets_dir=subsets_dir, log=log)
-    report_path = build_report(results_dir, repo_root / "REPORT.md", subsets_dir=subsets_dir,
+    report_path = build_report(results_dir, repo_root / "docs" / "REPORT.md", subsets_dir=subsets_dir,
                                log=log)
 
     # 2. record the manifest
@@ -86,7 +86,7 @@ def build_handoff(results_dir: str | Path = "results",
                 shutil.rmtree(dst)
             shutil.copytree(src, dst)
 
-    # 4. tarball: repo (no data/) + results/ + REPORT.md + LOGS/
+    # 4. tarball: repo (no data/) + results/ + docs/REPORT.md + docs/logs/
     staging = out_dir / "_staging" / "thai-evalkit"
     if staging.parent.exists():
         shutil.rmtree(staging.parent)
@@ -94,10 +94,9 @@ def build_handoff(results_dir: str | Path = "results",
     if results_dir.exists():
         shutil.copytree(results_dir, staging / "results",
                         ignore=shutil.ignore_patterns("_staging"))
-    shutil.copy2(report_path, staging / "REPORT.md") if report_path.exists() else None
-    logs = staging / "LOGS"
-    logs.mkdir(exist_ok=True)
-    src_logs = repo_root / "LOGS"
+    logs = staging / "docs" / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    src_logs = repo_root / "docs" / "logs"
     if src_logs.is_dir():
         for p in sorted(src_logs.iterdir()):
             if p.is_file():

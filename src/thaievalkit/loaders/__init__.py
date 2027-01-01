@@ -22,7 +22,7 @@ BENCHMARK_MODULES = {
     "wisesight": "wisesight",
 }
 
-# G1 gate: expected usable item counts (IMPLEMENTATIONS.md §6).
+# G1 gate: expected usable item counts (docs/contract.md §6).
 EXPECTED_COUNTS = {
     "thai_exam": 565,   # 162 + 127 + 95 + 65 + 116 across the 5 configs
     "belebele": 900,

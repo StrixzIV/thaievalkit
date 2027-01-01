@@ -1,4 +1,4 @@
-"""Core data model for ThaiEvalKit (IMPLEMENTATIONS.md §4).
+"""Core data model for ThaiEvalKit (docs/contract.md §4).
 
 Three JSON-serialisable dataclasses: Item, ExtractionResult, CellResult.
 """
@@ -71,7 +71,7 @@ class ExtractionResult:
 
 @dataclass
 class CellResult:
-    """One line of a results jsonl (IMPLEMENTATIONS.md §4/§9)."""
+    """One line of a results jsonl (docs/contract.md §4/§9)."""
 
     key: str                      # sha256 cache key
     model_id: str

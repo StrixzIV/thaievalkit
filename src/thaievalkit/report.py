@@ -176,7 +176,7 @@ def _verified_section(results_dir: Path) -> list[str] | None:
     return lines
 
 
-def build_report(results_dir: str | Path = "results", out_path: str | Path = "REPORT.md",
+def build_report(results_dir: str | Path = "results", out_path: str | Path = "docs/REPORT.md",
                  log=print, subsets_dir: str | Path = "data/subsets",
                  strict: bool = False) -> Path:
     """Regenerate results/summary then write REPORT.md."""

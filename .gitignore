@@ -30,3 +30,6 @@ results/probe_*/
 
 # local secrets (HF token)
 .env
+
+# local dist staging (HF dataset card build)
+dist/

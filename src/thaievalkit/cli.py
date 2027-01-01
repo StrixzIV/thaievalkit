@@ -5,7 +5,7 @@
     python -m thaievalkit configs
     python -m thaievalkit run --model <hf_id> --configs all --benchmarks all --limit 50
     python -m thaievalkit analyze --results results/ --out results/summary/
-    python -m thaievalkit report  --results results/ --out REPORT.md
+    python -m thaievalkit report  --results results/ --out docs/REPORT.md
     python -m thaievalkit stress  --results results/ --out results/stress_set/
     python -m thaievalkit determinism --model <hf_id> --config C00 --benchmark thai_exam
     python -m thaievalkit handoff --out handoffs/thaievalkit/YYYYMMDD/
@@ -291,7 +291,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     rp = sub.add_parser("report", help="regenerate summary + REPORT.md + PROTOCOL.md")
     rp.add_argument("--results", default="results")
-    rp.add_argument("--out", default="REPORT.md")
+    rp.add_argument("--out", default="docs/REPORT.md")
     rp.add_argument("--subsets", default="data/subsets")
     rp.add_argument("--strict", action="store_true")
     rp.set_defaults(func=cmd_report)

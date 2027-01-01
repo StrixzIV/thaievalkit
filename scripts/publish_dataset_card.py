@@ -3,7 +3,7 @@
 
 The canonical source of the card is `docs/dataset-card-extraction-stress.md`
 (git-tracked). This script prepends the Hugging Face YAML front matter, writes
-`handoffs/thaievalkit/20270101/hf_upload/README.md` and uploads that one file.
+`dist/hf_dataset/README.md` and uploads that one file.
 
     python scripts/publish_dataset_card.py --dry-run   # rebuild the local README only
     python scripts/publish_dataset_card.py             # rebuild + upload to the Hub
@@ -19,7 +19,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CARD = REPO_ROOT / "docs" / "dataset-card-extraction-stress.md"
-HF_DIR = REPO_ROOT / "handoffs" / "thaievalkit" / "20270101" / "hf_upload"
+HF_DIR = REPO_ROOT / "dist" / "hf_dataset"
 README = HF_DIR / "README.md"
 DEFAULT_REPO = "thaievalkit/thaievalkit-extraction-stress"
 

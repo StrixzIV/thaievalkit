@@ -30,16 +30,12 @@ sessions (progress is saved per row, resumable) or between two people (see §6).
 
 ## 1. One-time setup
 
+Run it from the checkout where `stress` wrote the worksheet, with the package installed
+(`pip install -e .`):
+
 ```bash
-cd ~/Documents/code_and_scripts/Python/thaievalkit
 ls results/stress_set/          # worksheet.csv  worksheet_review.csv  worksheet_meta.json
-```
-
-The interpreter on this workstation is the `ml` conda env (the shell injects a foreign
-`PYTHONPATH`, so prefix with `env -u PYTHONPATH`):
-
-```bash
-env -u PYTHONPATH ~/venv/bin/python -m thaievalkit verify --dir results/stress_set
+python -m thaievalkit verify --dir results/stress_set
 ```
 
 It serves `http://127.0.0.1:8765/` and opens the browser. Options:
@@ -218,7 +214,7 @@ Check the result: header counts in the app, then
 python -c "import json;print(json.load(open('results/stress_set/worksheet_meta.json'))['verification'])"
 ```
 
-Upload to HF (`thaievalkit/extraction-stress`) is done by the maintainer after the apply.
+Uploading to HF (`thaievalkit/thaievalkit-extraction-stress`) is a separate step after the apply.
 
 ## 8. Troubleshooting
 

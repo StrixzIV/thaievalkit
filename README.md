@@ -4,11 +4,11 @@ A Thai evaluation harness that treats **Thai-script answer conventions** — opt
 (`ก/ข/ค/ง` vs `A/B/C/D`), numeral script (`๑๒๓` vs `123`), answer-extraction strictness,
 and Thai thinking mode — as configurable evaluation variables.
 
-`IMPLEMENTATIONS.md` is the contract for v0.1 (the research scope is the companion
-`scope-thaievalkit-harness-and-thai-orthography-audit.md`).
+**v0.1 scope:** inference only. No training, no fine-tuning, no logits scoring, no
+LLM-as-judge. v0.2 adds the human-verified rescoring of the extraction stress set.
 
-**v0.1 scope:** inference only. No training, no fine-tuning, no logits scoring
-(reserved for v0.2), no LLM-as-judge.
+Documentation lives in [`docs/`](docs/README.md): the research scope, the design contract,
+the gate log, the verification guide, and the dataset card.
 
 ## Install
 
@@ -31,7 +31,7 @@ python -m thaievalkit configs                          # 16 configs + hashes
 python -m thaievalkit run --model Qwen/Qwen2.5-1.5B-Instruct \
     --configs all --benchmarks thai_exam --limit 50   # G2 pilot
 python -m thaievalkit analyze --results results/ --out results/summary/
-python -m thaievalkit report  --results results/ --out REPORT.md
+python -m thaievalkit report  --results results/ --out docs/REPORT.md
 python -m thaievalkit stress  --results results/ --out results/stress_set/
 python -m thaievalkit verify  --dir results/stress_set --apply   # after the human pass
 python -m thaievalkit rescore --results results/                 # v0.2: verified readings → verified_*
@@ -53,7 +53,7 @@ python -m thaievalkit handoff --out handoffs/thaievalkit/YYYYMMDD/
   `thai_aware` (+ thai_phrase), `lenient` (+ option_text, last match wins).
   Confidence-safe: two distinct symbols → unparseable.
   Note: `strict` literally accepts a symbol at the start of a line or as the final
-  standalone token (per §8), so `"คำตอบ: ข"` parses under `strict` too — the
+  standalone token (per contract §8), so `"คำตอบ: ข"` parses under `strict` too — the
   `symbol_exact` method name records that.
 * `runner.py` — vLLM engine (bf16, temperature 0, seed 0, n=1) + transformers fallback
   (single-item smoke tests). Every generation is cached to
@@ -65,13 +65,15 @@ python -m thaievalkit handoff --out handoffs/thaievalkit/YYYYMMDD/
 * `analyze.py` — `scores.csv`, `deltas.csv` (primary configs), `reference_effects.csv`,
   `extraction_effect.csv`, `ranking.json` (Kendall τ + rank ranges), `variance.json`
   (partial η²), `variance_floor.md`.
-* `report.py` — `REPORT.md` + `PROTOCOL.md` (generated verbatim from the §7 template).
-* `stress.py` — §13 extraction stress-set worksheet (stratified + every unparsed row).
+* `report.py` — `docs/REPORT.md` + `docs/PROTOCOL.md` (generated verbatim from the §7 template).
+* `stress.py` — extraction stress-set worksheet (stratified + every unparsed row).
+* `verify.py` — local web app for the human verification pass on the stress set
+  (verdicts are append-only JSONL; `--apply` writes them into the worksheet).
 * `rescore.py` — v0.2: folds the human-verified readings back into scoring —
   `verified_scores.csv`, `verified_effect.csv`, `error_taxonomy.csv`, and the §10 stack
   re-run on the verified reading (`verified_deltas/ranking/variance/floor`). Strict
   accuracy is regression-guarded against `scores.csv`.
-* `handoff.py` — §14 tarball + summary + manifest + worksheet + SHA256SUMS (skips `.env`).
+* `handoff.py` — tarball + summary + manifest + worksheet + SHA256SUMS (skips `.env`).
 
 ## Gates
 
@@ -79,14 +81,17 @@ python -m thaievalkit handoff --out handoffs/thaievalkit/YYYYMMDD/
 * **G1** `fetch` prints schemas and counts: ThaiExam 565, Belebele 900, XNLI 5,010,
   XCOPA 500, Wisesight ≥ 300.
 * **G2** 50-item pilot, 2 models × C00/C01 on `thai_exam` — accuracy, parse_ok rate,
-  tokens/s, projected GPU-hours. **Stop and report here before any full sweep.**
+  tokens/s, projected GPU-hours.
+
+The study's gate log ([`docs/gates.md`](docs/gates.md)) records G0–G7 with the measured
+numbers.
 
 ## Notes on the cache
 
 `PROMPT_VERSION`, `configs/matrix.yaml`, and `configs/labels.yaml` all enter the
 config hash. Editing any of them invalidates the cache by design — not a bug.
 
-## Verifying the extraction stress set (§13)
+## Verifying the extraction stress set
 
 After `stress` writes `results/stress_set/worksheet.csv` (contract columns) and
 `worksheet_review.csv` (same rows + item text, model/config, resolved proposal):
@@ -94,40 +99,32 @@ After `stress` writes `results/stress_set/worksheet.csv` (contract columns) and
 ```bash
 python -m thaievalkit verify --dir results/stress_set      # local webapp on http://127.0.0.1:8765
 python -m thaievalkit verify --dir results/stress_set --apply   # merge verdicts back into worksheet.csv
-python -m thaievalkit verify --dir results/stress_set --status  # progress vs the milestones (docs/verification-milestones.md)
+python -m thaievalkit verify --dir results/stress_set --status  # progress vs the milestones
 ```
 
-* keys: `y` correct · `n` wrong · `←/→` move · `1–5` pick the correct option when marking `n`;
-  filter by unverified / all / marked-n and by benchmark.
+* keys: `y` correct · `n` wrong · `m` multiple answer · `←/→` move · `1–5` pick the
+  correct option when marking `n`; filter by unverified / all / marked-n and by
+  benchmark.
 * verdicts are appended to `verification.jsonl` keyed by a per-row `row_key`
-  (`sha1(item_id + raw_output)`) — one item can appear twice from two models, so `item_id`
-  alone is not unique.
+  (`sha1(item_id + raw_output)`) — one item can appear twice from two models, so
+  `item_id` alone is not unique.
 * `--apply` writes the `verify(y/n)` column (plus `corrected_answer_string`) into
-  `worksheet.csv` and sets `verified_by` + counts in `worksheet_meta.json`; blank rows stay
-  blank and are reported as `unverified`.
+  `worksheet.csv` and sets `verified_by` + counts in `worksheet_meta.json`; blank rows
+  stay blank and are reported as `unverified`.
 
-## Sharing with the maintainer (repo mirror on mirror-host)
+Operator guide: [`docs/verification-guide.md`](docs/verification-guide.md) ·
+stage targets: [`docs/verification-milestones.md`](docs/verification-milestones.md).
 
-The repo is mirrored as a bare git repository on the the maintainer box, so she can sync
-directly instead of receiving tarballs:
+## Data & released artifacts
 
-```
-origin (workstation)  →  user@ssh.example.invalid:workspace/repos/thaievalkit.git   (bare, branch main)
-                          working clone for the maintainer: ~/workspace/repos/thaievalkit
-```
+* **Dataset:** [`thaievalkit/thaievalkit-extraction-stress`](https://huggingface.co/datasets/thaievalkit/thaievalkit-extraction-stress)
+  on Hugging Face — the human-verified extraction stress set (9,350 rows; 5,635 unique
+  readings). Card: [`docs/dataset-card-extraction-stress.md`](docs/dataset-card-extraction-stress.md).
+* Analysis report: [`docs/REPORT.md`](docs/REPORT.md) (v0.1 sweep + v0.2 verified rescoring).
+* Prompt protocol: [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
 
-From the workstation (the maintainer / M):
+## License
 
-```bash
-git push mirror main            # push after every commit
-```
-
-From the the maintainer box:
-
-```bash
-cd ~/workspace/repos/thaievalkit && git pull --ff-only
-```
-
-Handoff bundles (`handoffs/thaievalkit/<date>/`) still carry the frozen evidence
-(summary tables, manifest, SHA256SUMS) — the mirror carries the code.
-
+Apache-2.0 — see [`LICENSE`](LICENSE). Source benchmarks keep their own licences (ThaiExam
+Apache-2.0, Belebele CC-BY-SA-4.0, XNLI CC-BY-NC-4.0, XCOPA CC-BY-4.0, Wisesight — see
+each HF card).

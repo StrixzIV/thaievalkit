@@ -9,7 +9,7 @@ description = "Thai evaluation harness with configurable Thai-orthography answer
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
-authors = [{ name = "ThaiEvalKit contributors" }]
+authors = [{ name = "Jirayu Kaewsing" }]
 dependencies = [
   "pyyaml>=6.0",
   "datasets>=2.18",
