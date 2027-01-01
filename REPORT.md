@@ -713,10 +713,10 @@ Range of accuracy movement induced by the primary Thai-orthography configs
 
 | block | rows | verify y | verify n | single | multi | blank |
 | --- | --- | --- | --- | --- | --- | --- |
-| parsed anchors | 20 | 19 | 1 | 1 | 0 | 0 |
-| unparsed census | 9330 | 0 | 9330 | 7470 | 589 | 1271 |
+| parsed anchors | 20 | 20 | 0 | 0 | 0 | 0 |
+| unparsed census | 9330 | 1 | 9329 | 7469 | 589 | 1271 |
 
-* strict-parser misses among the unparsed rows: 8059 / 9330 (86.4 %) name a valid option (single 7470 · multi 589); 1271 name no valid option.
+* strict-parser misses among the unparsed rows: 8058 / 9330 (86.4 %) name a valid option (single 7469 · multi 589); 1271 name no valid option.
 
-* extractor reading right on the parsed anchors: 19 / 20.
+* extractor reading right on the parsed anchors: 20 / 20.
 

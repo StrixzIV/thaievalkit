@@ -35,9 +35,8 @@ byproduct 2).
 
 ### How to read `verify(y/n)`
 
-* **`y`** — the extractor's proposal is the correct reading of `raw_output` (appears on
-  the 20 parsed anchors: 19/20 right; 1 row — raw `D`, proposed `D`, reviewer
-  correction `4` — was recorded `n` and is kept as the reviewer gave it).
+* **`y`** — the extractor's proposal is the correct reading of `raw_output` (20 of the
+  20 parsed anchors; plus 1 unparsed row whose key is shared with an anchor).
 * **`n`** — the extractor did not produce a valid reading. All 9,330 parse-failure rows
   are `n`; the human reading is in `corrected_answer_string`:
   * non-empty single symbol → the model named one option (extractor missed it);
@@ -49,15 +48,18 @@ byproduct 2).
 
 | block | rows | verify y | verify n | single | multi | blank |
 |---|---|---|---|---|---|---|
-| parsed anchors | 20 | 19 | 1 | 1 | 0 | 0 |
-| unparsed census | 9,330 | 0 | 9,330 | 7,470 | 589 | 1,271 |
+| parsed anchors | 20 | 20 | 0 | 0 | 0 | 0 |
+| unparsed census | 9,330 | 1 | 9,329 | 7,469 | 589 | 1,271 |
 
-* **strict-parser misses**: 8,059 / 9,330 unparsed rows (**86.4 %**) name a valid option
-  the strict extractor did not parse — single 7,470 · multi 589; 1,271 rows (13.6 %)
+* **strict-parser misses**: 8,058 / 9,330 unparsed rows (**86.4 %**) name a valid option
+  the strict extractor did not parse — single 7,469 · multi 589; 1,271 rows (13.6 %)
   name no valid option.
-* extractor reading right on the parsed anchors: **19 / 20**.
+* extractor reading right on the parsed anchors: **20 / 20**.
+* one unparsed row (typhoon2-8B C03, raw `D`) reads `y`: its `row_key` is shared with the
+  Qwen2.5-7B C00 anchor (raw `D`, where `D` is option [4]'s symbol) — verdicts are per
+  `row_key`, so the anchor's y covers the identical raw text in C03.
 * `verified_by: human:native-speaker` · `n_verified: 9,350` · `n_unverified: 0` ·
-  `n_yes: 19` · `n_no: 9,331` · `n_corrected: 8,060`.
+  `n_yes: 21` · `n_no: 9,329` · `n_corrected: 8,058`.
   (see `results/stress_set/worksheet_meta.json` → `verification`)
 
 ## Verification protocol
