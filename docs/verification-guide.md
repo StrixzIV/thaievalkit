@@ -1,6 +1,6 @@
 # ThaiEvalKit stress-set verification — operator guide
 
-For the §13 native-speaker check of the extraction stress set. Written so a second
+For the native-speaker verification of the extraction stress set. Written so a second
 person (native Thai speaker, no ML background) can run the same pass.
 
 **What this pass is.** The extractor reads a model's raw output and proposes which option
@@ -9,8 +9,8 @@ output yourself and say whether the extractor's reading is right. **`verify(y/n)
 the extractor, not about whether the model is correct** — the benchmark answer key is
 hidden by default so it cannot bias you.
 
-**Scope and time.** ~300 rows; roughly 1–1.5 minutes per row → 5–8 h. Splittable into
-sessions (progress is saved per row, resumable) or between two people (see §6).
+**Resumable.** Progress is saved per row, so the pass can be split into sessions or
+between two people (see §6).
 
 ---
 
@@ -195,14 +195,14 @@ unverified row. Don't edit the CSV files by hand.
 python -m thaievalkit verify --dir results/stress_set --apply
 ```
 
-* writes `verify(y/n)` + `corrected_answer_string` into `worksheet.csv` (contract columns
-  + the correction column), mirrors `verify(y/n)` into `worksheet_review.csv`;
+* writes `verify(y/n)` + `corrected_answer_string` into `worksheet.csv`, mirrors
+  `verify(y/n)` into `worksheet_review.csv`;
 * updates `worksheet_meta.json` → `verification`: `verified_by: human:native-speaker`
   (only once at least one row is verified), `n_verified`, `n_yes`, `n_no`,
   `n_unverified`, `n_corrected`, `applied_at`;
 * blank rows stay blank → reported as `unverified`. Applying twice is idempotent.
 
-Progress against the stage targets (see `docs/verification-milestones.md`):
+Progress summary (rows / unique verdicts, by output-length bucket):
 
 ```bash
 python -m thaievalkit verify --dir results/stress_set --status

@@ -1,7 +1,7 @@
 """Handoff bundle (§14).
 
     handoffs/thaievalkit/<YYYYMMDD>/
-    ├── thai-evalkit-<git-sha>.tar.gz     # repo (no data/) + results/ + docs/REPORT.md + docs/logs/
+    ├── thai-evalkit-<git-sha>.tar.gz     # repo (no data/) + results/ + docs/REPORT.md
     ├── manifest.json
     ├── summary/  (scores.csv, deltas.csv, extraction_effect.csv, ranking.json,
     │              variance.json, variance_floor.md)
@@ -86,7 +86,7 @@ def build_handoff(results_dir: str | Path = "results",
                 shutil.rmtree(dst)
             shutil.copytree(src, dst)
 
-    # 4. tarball: repo (no data/) + results/ + docs/REPORT.md + docs/logs/
+    # 4. tarball: repo (no data/) + results/ + docs/REPORT.md
     staging = out_dir / "_staging" / "thai-evalkit"
     if staging.parent.exists():
         shutil.rmtree(staging.parent)
@@ -94,15 +94,15 @@ def build_handoff(results_dir: str | Path = "results",
     if results_dir.exists():
         shutil.copytree(results_dir, staging / "results",
                         ignore=shutil.ignore_patterns("_staging"))
-    logs = staging / "docs" / "logs"
-    logs.mkdir(parents=True, exist_ok=True)
     src_logs = repo_root / "docs" / "logs"
     if src_logs.is_dir():
+        logs = staging / "docs" / "logs"
+        logs.mkdir(parents=True, exist_ok=True)
         for p in sorted(src_logs.iterdir()):
             if p.is_file():
                 shutil.copy2(p, logs / p.name)
-    (logs / "README.txt").write_text(
-        f"handoff built from results={results_dir}\n", encoding="utf-8")
+        (logs / "README.txt").write_text(
+            f"handoff built from results={results_dir}\n", encoding="utf-8")
 
     tarball = out_dir / f"thai-evalkit-{sha}.tar.gz"
     with tarfile.open(tarball, "w:gz") as tf:

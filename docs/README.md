@@ -2,13 +2,7 @@
 
 | document | what it is |
 |---|---|
-| [`scope.md`](scope.md) | the research scope: claims ledger, factor design, venues, kill rule |
-| [`contract.md`](contract.md) | the v0.1 design contract: repo layout, configs, extractors, gates, CLI |
-| [`gates.md`](gates.md) | the gate log G0–G7 with the measured numbers of the study |
-| [`verification-guide.md`](verification-guide.md) | operator guide for the human verification pass on the stress set |
-| [`verification-milestones.md`](verification-milestones.md) | stage targets and effort plan for that pass |
-| [`dataset-card-extraction-stress.md`](dataset-card-extraction-stress.md) | dataset card for the released extraction stress set |
-| [`prior-art-check.md`](prior-art-check.md) | the prior-art check behind the Thai-orthography claim |
-| [`REPORT.md`](REPORT.md) | generated analysis report: scores, deltas, variance floor, verified rescoring |
-| [`PROTOCOL.md`](PROTOCOL.md) | generated verbatim prompt protocol |
-| [`logs/`](logs/) | run logs and launcher scripts (evidence for the gate log) |
+| [`REPORT.md`](REPORT.md) | the analysis report: scores, deltas, ranking stability, variance decomposition / floor, the human-verified stress-set numbers and the v0.2 verified rescoring |
+| [`PROTOCOL.md`](PROTOCOL.md) | the prompt protocol, generated verbatim from the template |
+| [`verification-guide.md`](verification-guide.md) | operator guide for the native-speaker verification pass on the extraction stress set |
+| [`dataset-card-extraction-stress.md`](dataset-card-extraction-stress.md) | dataset card for the released extraction stress set (`thaievalkit/thaievalkit-extraction-stress`) |

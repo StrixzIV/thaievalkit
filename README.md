@@ -7,8 +7,8 @@ and Thai thinking mode — as configurable evaluation variables.
 **v0.1 scope:** inference only. No training, no fine-tuning, no logits scoring, no
 LLM-as-judge. v0.2 adds the human-verified rescoring of the extraction stress set.
 
-Documentation lives in [`docs/`](docs/README.md): the research scope, the design contract,
-the gate log, the verification guide, and the dataset card.
+Documentation lives in [`docs/`](docs/README.md): the analysis report, the prompt protocol,
+the verification guide, and the dataset card.
 
 ## Install
 
@@ -53,7 +53,7 @@ python -m thaievalkit handoff --out handoffs/thaievalkit/YYYYMMDD/
   `thai_aware` (+ thai_phrase), `lenient` (+ option_text, last match wins).
   Confidence-safe: two distinct symbols → unparseable.
   Note: `strict` literally accepts a symbol at the start of a line or as the final
-  standalone token (per contract §8), so `"คำตอบ: ข"` parses under `strict` too — the
+  standalone token, so `"คำตอบ: ข"` parses under `strict` too — the
   `symbol_exact` method name records that.
 * `runner.py` — vLLM engine (bf16, temperature 0, seed 0, n=1) + transformers fallback
   (single-item smoke tests). Every generation is cached to
@@ -65,13 +65,13 @@ python -m thaievalkit handoff --out handoffs/thaievalkit/YYYYMMDD/
 * `analyze.py` — `scores.csv`, `deltas.csv` (primary configs), `reference_effects.csv`,
   `extraction_effect.csv`, `ranking.json` (Kendall τ + rank ranges), `variance.json`
   (partial η²), `variance_floor.md`.
-* `report.py` — `docs/REPORT.md` + `docs/PROTOCOL.md` (generated verbatim from the §7 template).
+* `report.py` — `docs/REPORT.md` + `docs/PROTOCOL.md` (generated verbatim from the prompt template).
 * `stress.py` — extraction stress-set worksheet (stratified + every unparsed row).
 * `verify.py` — local web app for the human verification pass on the stress set
   (verdicts are append-only JSONL; `--apply` writes them into the worksheet).
 * `rescore.py` — v0.2: folds the human-verified readings back into scoring —
-  `verified_scores.csv`, `verified_effect.csv`, `error_taxonomy.csv`, and the §10 stack
-  re-run on the verified reading (`verified_deltas/ranking/variance/floor`). Strict
+  `verified_scores.csv`, `verified_effect.csv`, `error_taxonomy.csv`, and the analysis
+  stack re-run on the verified reading (`verified_deltas/ranking/variance/floor`). Strict
   accuracy is regression-guarded against `scores.csv`.
 * `handoff.py` — tarball + summary + manifest + worksheet + SHA256SUMS (skips `.env`).
 
@@ -83,8 +83,7 @@ python -m thaievalkit handoff --out handoffs/thaievalkit/YYYYMMDD/
 * **G2** 50-item pilot, 2 models × C00/C01 on `thai_exam` — accuracy, parse_ok rate,
   tokens/s, projected GPU-hours.
 
-The study's gate log ([`docs/gates.md`](docs/gates.md)) records G0–G7 with the measured
-numbers.
+The full analysis is in [`docs/REPORT.md`](docs/REPORT.md).
 
 ## Notes on the cache
 
@@ -93,13 +92,13 @@ config hash. Editing any of them invalidates the cache by design — not a bug.
 
 ## Verifying the extraction stress set
 
-After `stress` writes `results/stress_set/worksheet.csv` (contract columns) and
-`worksheet_review.csv` (same rows + item text, model/config, resolved proposal):
+After `stress` writes `results/stress_set/worksheet.csv` and `worksheet_review.csv`
+(same rows + item text, model/config, resolved proposal):
 
 ```bash
 python -m thaievalkit verify --dir results/stress_set      # local webapp on http://127.0.0.1:8765
 python -m thaievalkit verify --dir results/stress_set --apply   # merge verdicts back into worksheet.csv
-python -m thaievalkit verify --dir results/stress_set --status  # progress vs the milestones
+python -m thaievalkit verify --dir results/stress_set --status  # progress summary
 ```
 
 * keys: `y` correct · `n` wrong · `m` multiple answer · `←/→` move · `1–5` pick the
@@ -112,8 +111,7 @@ python -m thaievalkit verify --dir results/stress_set --status  # progress vs th
   `worksheet.csv` and sets `verified_by` + counts in `worksheet_meta.json`; blank rows
   stay blank and are reported as `unverified`.
 
-Operator guide: [`docs/verification-guide.md`](docs/verification-guide.md) ·
-stage targets: [`docs/verification-milestones.md`](docs/verification-milestones.md).
+Operator guide: [`docs/verification-guide.md`](docs/verification-guide.md).
 
 ## Data & released artifacts
 
