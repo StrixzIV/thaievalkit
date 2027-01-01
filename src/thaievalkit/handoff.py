@@ -44,6 +44,8 @@ def _ignore_repo(root: Path):
         for n in names:
             if n in skip_dirs or n.endswith(".egg-info") or n.endswith(".pyc"):
                 out.add(n)
+            if n == ".env" or n.startswith(".env."):
+                out.add(n)  # never ship secrets (HF_TOKEN) inside a handoff tarball
         return out
 
     return ignore
