@@ -720,3 +720,29 @@ Range of accuracy movement induced by the primary Thai-orthography configs
 
 * extractor reading right on the parsed anchors: 20 / 20.
 
+## Verified rescoring (v0.2 — human-verified readings folded in)
+
+Human readings from the verified stress set replace the strict parser on unparsed rows (`verified_single`: a single-option reading equal to the gold index counts correct; multi and blank stay wrong). `verified_scores.csv` has the per-cell numbers; strict accuracy is regression-guarded against `scores.csv`.
+
+| label | n | unparsed | single | multi | blank | single correct | strict acc | verified-single acc | multi-gold acc | gain pts |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| belebele | 24000 | 1701 | 1465 | 200 | 36 | 1041 | 0.645167 | 0.688542 | 0.694458 | 4.34 |
+| thai_exam | 45200 | 4243 | 2906 | 386 | 951 | 1253 | 0.388031 | 0.415752 | 0.422279 | 2.77 |
+| wisesight | 24000 | 928 | 864 | 1 | 63 | 412 | 0.408375 | 0.425542 | 0.425583 | 1.72 |
+| xcopa | 40000 | 1449 | 1312 | 2 | 135 | 1014 | 0.7338 | 0.75915 | 0.7592 | 2.53 |
+| xnli | 24000 | 1009 | 922 | 0 | 87 | 366 | 0.424292 | 0.439542 | 0.439542 | 1.52 |
+| ALL | 157200 | 9330 | 7469 | 589 | 1272 | 4086 | 0.523912 | 0.549905 | 0.552704 | 2.6 |
+
+Variance floor, before → after (worst-model range across the primary Thai-orthography configs, points):
+
+| benchmark | strict range | verified range | smallest gap > range (verified) |
+| --- | --- | --- | --- |
+| belebele | 45.0000 | 12.3300 | – |
+| thai_exam | 28.8500 | 7.4300 | 9.3800 |
+| wisesight | 34.6700 | 14.3300 | – |
+| xcopa | 56.6000 | 14.4000 | – |
+| xnli | 32.3300 | 12.3300 | – |
+
+* Ranking stability (Kendall tau across config pairs): mean 0.715 → 0.925, min 0.0 → 0.6.
+* Variance decomposition: config partial η² 0.409873 → 0.095159, model 0.472296 → 0.724612, R² 0.871423 → 0.952373.
+

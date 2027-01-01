@@ -161,6 +161,14 @@ def cmd_analyze(args) -> int:
     return 0
 
 
+def cmd_rescore(args) -> int:
+    from .rescore import rescore
+
+    rescore(results_dir=args.results, worksheet=args.worksheet, out_dir=args.out,
+            subsets_dir=args.subsets, log=_print)
+    return 0
+
+
 def cmd_report(args) -> int:
     from .report import build_report
 
@@ -272,6 +280,14 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--strict", action="store_true",
                    help="force the n == subset size assertion even if manifest has pilot=true")
     a.set_defaults(func=cmd_analyze)
+
+    rs = sub.add_parser("rescore", help="v0.2: fold the verified stress-set readings into scoring")
+    rs.add_argument("--results", default="results")
+    rs.add_argument("--worksheet", default=None,
+                    help="verified worksheet.csv (default: results/stress_set/worksheet.csv)")
+    rs.add_argument("--out", default=None, help="output dir (default: results/summary)")
+    rs.add_argument("--subsets", default="data/subsets")
+    rs.set_defaults(func=cmd_rescore)
 
     rp = sub.add_parser("report", help="regenerate summary + REPORT.md + PROTOCOL.md")
     rp.add_argument("--results", default="results")

@@ -116,6 +116,66 @@ def _stress_summary(results_dir: Path) -> dict | None:
             "parsed": block(parsed), "unparsed": block(unparsed)}
 
 
+def _verified_section(results_dir: Path) -> list[str] | None:
+    """Lines for the v0.2 verified rescoring section (None if `rescore` has not run)."""
+    import csv as _csv
+
+    summary = Path(results_dir) / "summary"
+    eff_p = summary / "verified_effect.csv"
+    if not eff_p.exists():
+        return None
+    with eff_p.open(encoding="utf-8") as fh:
+        eff = list(_csv.DictReader(fh))
+    lines = ["## Verified rescoring (v0.2 — human-verified readings folded in)", ""]
+    lines.append(
+        "Human readings from the verified stress set replace the strict parser on unparsed "
+        "rows (`verified_single`: a single-option reading equal to the gold index counts "
+        "correct; multi and blank stay wrong). `verified_scores.csv` has the per-cell "
+        "numbers; strict accuracy is regression-guarded against `scores.csv`."
+    )
+    lines.append("")
+    lines.append(_table(
+        ["label", "n", "unparsed", "single", "multi", "blank", "single correct",
+         "strict acc", "verified-single acc", "multi-gold acc", "gain pts"],
+        [[r["label"], r["n"], r["n_unparsed"], r["n_single"], r["n_multi"], r["n_blank"],
+          r["n_single_correct"], r["accuracy_strict"], r["accuracy_verified_single"],
+          r["accuracy_verified_multi_gold"], r["strict_parser_loss_points"]] for r in eff],
+    ))
+    lines.append("")
+
+    def _load(name: str):
+        p = summary / name
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+    fl0, fl1 = _load("variance_floor.json"), _load("verified_variance_floor.json")
+    if fl0 and fl1:
+        lines.append("Variance floor, before → after (worst-model range across the primary "
+                     "Thai-orthography configs, points):")
+        lines.append("")
+        lines.append(_table(
+            ["benchmark", "strict range", "verified range", "smallest gap > range (verified)"],
+            [[b, fl0[b]["range_points"], fl1.get(b, {}).get("range_points"),
+              fl1.get(b, {}).get("smallest_surviving_gap_points")] for b in sorted(fl0)],
+        ))
+        lines.append("")
+    r0, r1 = _load("ranking.json"), _load("verified_ranking.json")
+    if r0 and r1:
+        lines.append(f"* Ranking stability (Kendall tau across config pairs): mean "
+                     f"{r0.get('kendall_tau_mean')} → {r1.get('kendall_tau_mean')}, "
+                     f"min {r0.get('kendall_tau_min')} → {r1.get('kendall_tau_min')}.")
+    v0, v1 = _load("variance.json"), _load("verified_variance.json")
+    if v0 and v1 and "terms" in v0 and "terms" in v1:
+        lines.append(
+            "* Variance decomposition: config partial η² "
+            f"{v0['terms']['config']['partial_eta2']} → {v1['terms']['config']['partial_eta2']}"
+            f", model {v0['terms']['model']['partial_eta2']} → "
+            f"{v1['terms']['model']['partial_eta2']}, R² {v0.get('r2_full')} → "
+            f"{v1.get('r2_full')}."
+        )
+    lines.append("")
+    return lines
+
+
 def build_report(results_dir: str | Path = "results", out_path: str | Path = "REPORT.md",
                  log=print, subsets_dir: str | Path = "data/subsets",
                  strict: bool = False) -> Path:
@@ -276,6 +336,10 @@ def build_report(results_dir: str | Path = "results", out_path: str | Path = "RE
         if pa["n"]:
             lines.append(f"* extractor reading right on the parsed anchors: {pa['y']} / {pa['n']}.")
             lines.append("")
+
+    verified = _verified_section(results_dir)
+    if verified:
+        lines += verified
 
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
