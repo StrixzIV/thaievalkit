@@ -27,3 +27,6 @@ results/probe_*/
 
 # macOS
 .DS_Store
+
+# local secrets (HF token)
+.env
