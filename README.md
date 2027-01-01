@@ -33,6 +33,8 @@ python -m thaievalkit run --model Qwen/Qwen2.5-1.5B-Instruct \
 python -m thaievalkit analyze --results results/ --out results/summary/
 python -m thaievalkit report  --results results/ --out REPORT.md
 python -m thaievalkit stress  --results results/ --out results/stress_set/
+python -m thaievalkit verify  --dir results/stress_set --apply   # after the human pass
+python -m thaievalkit rescore --results results/                 # v0.2: verified readings → verified_*
 python -m thaievalkit handoff --out handoffs/thaievalkit/YYYYMMDD/
 ```
 
@@ -65,7 +67,11 @@ python -m thaievalkit handoff --out handoffs/thaievalkit/YYYYMMDD/
   (partial η²), `variance_floor.md`.
 * `report.py` — `REPORT.md` + `PROTOCOL.md` (generated verbatim from the §7 template).
 * `stress.py` — §13 extraction stress-set worksheet (stratified + every unparsed row).
-* `handoff.py` — §14 tarball + summary + manifest + worksheet + SHA256SUMS.
+* `rescore.py` — v0.2: folds the human-verified readings back into scoring —
+  `verified_scores.csv`, `verified_effect.csv`, `error_taxonomy.csv`, and the §10 stack
+  re-run on the verified reading (`verified_deltas/ranking/variance/floor`). Strict
+  accuracy is regression-guarded against `scores.csv`.
+* `handoff.py` — §14 tarball + summary + manifest + worksheet + SHA256SUMS (skips `.env`).
 
 ## Gates
 
