@@ -1,4 +1,4 @@
-# Dataset card — StrixzIV/thaievalkit-extraction-stress
+# Dataset card — thaievalkit/thaievalkit-extraction-stress
 
 ## What it is
 

@@ -21,7 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 CARD = REPO_ROOT / "docs" / "dataset-card-extraction-stress.md"
 HF_DIR = REPO_ROOT / "handoffs" / "thaievalkit" / "20270101" / "hf_upload"
 README = HF_DIR / "README.md"
-DEFAULT_REPO = "StrixzIV/thaievalkit-extraction-stress"
+DEFAULT_REPO = "thaievalkit/thaievalkit-extraction-stress"
 
 FRONT_MATTER = """---
 license: other
