@@ -1,6 +1,6 @@
-# Dataset card — `thaievalkit/extraction-stress`
+# Dataset card — StrixzIV/thaievalkit-extraction-stress
 
-Status: **verified, upload pending** (HF repo not created yet). Built by
+Status: **released** — Released at https://huggingface.co/datasets/StrixzIV/thaievalkit-extraction-stress (commit `2e95714e27a3`, 2027-01-01; the `thaievalkit` namespace is not an org yet — the repo lives under StrixzIV and can be transferred when the org exists). Note: empty strings load as `null` in the Hub viewer. Built by
 `python -m thaievalkit stress`; verified by M (native Thai speaker) through the local
 verifier (`thaievalkit verify`), 2026-12-30 → 2027-01-01; applied 2027-01-01T15:55:54Z.
 Source rows: the G4 sweep (`results/raw/**`, git sha `4932cd75…`, prompt_version
@@ -86,6 +86,6 @@ byproduct 2).
 
 ## Still to do at release
 
-* create the HF dataset repo `thaievalkit/extraction-stress` and upload
+* create the HF dataset repo StrixzIV/thaievalkit-extraction-stress and upload
   `worksheet.csv` (+ this card + LICENSE) — needs the HF token / org access;
 * add `release` git sha of the harness that produced the final worksheet.
