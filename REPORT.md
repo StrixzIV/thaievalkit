@@ -601,12 +601,12 @@
 
 ## Variance decomposition
 
-Design: `accuracy ~ model + benchmark + config + model:benchmark` · n_cells=400 · R²=0.871423
+Design: `accuracy ~ model + benchmark + config + model:benchmark (balanced ANOVA)` · n_cells=400 · R²=0.871423
 
 | term | df | SS | partial η² | share of total SS |
 | --- | --- | --- | --- | --- |
-| model | 0 | 0.0000 | 0.0000 | 0.0000 |
-| benchmark | 0 | 0.0000 | 0.0000 | 0.0000 |
+| model | 4 | 1.4258 | 0.4723 | 0.1151 |
+| benchmark | 4 | 8.0331 | 0.8345 | 0.6483 |
 | config | 15 | 1.1065 | 0.4099 | 0.0893 |
 | model_x_benchmark | 16 | 0.2318 | 0.1270 | 0.0187 |
 | residual | 360 | 1.5931 | – | 0.1286 |
@@ -706,4 +706,17 @@ Range of accuracy movement induced by the primary Thai-orthography configs
 ## Determinism check
 
 `Qwen/Qwen2.5-1.5B-Instruct` · C00 · thai_exam · n=565 · cached=0.35575221238938054 · rerun=0.35398230088495575 · **determinism_delta=-0.0017699115044247926**
+
+## Extraction stress set (human verification)
+
+* worksheet rows: 9350 · human-verified: 9350 (100.0 %) · `verified_by: human:native-speaker`
+
+| block | rows | verify y | verify n | single | multi | blank |
+| --- | --- | --- | --- | --- | --- | --- |
+| parsed anchors | 20 | 19 | 1 | 1 | 0 | 0 |
+| unparsed census | 9330 | 0 | 9330 | 7470 | 589 | 1271 |
+
+* strict-parser misses among the unparsed rows: 8059 / 9330 (86.4 %) name a valid option (single 7470 · multi 589); 1271 name no valid option.
+
+* extractor reading right on the parsed anchors: 19 / 20.
 

@@ -1,20 +1,25 @@
-# Dataset card (draft) — `thaievalkit/extraction-stress`
+# Dataset card — `thaievalkit/extraction-stress`
 
-Status: **draft — not released.** Depends on the G5 worksheet
-(`results/stress_set/worksheet.csv`, produced by `python -m thaievalkit stress`) and on
-M's native-speaker verification pass. Nothing here is verified yet.
+Status: **verified, upload pending** (HF repo not created yet). Built by
+`python -m thaievalkit stress`; verified by M (native Thai speaker) through the local
+verifier (`thaievalkit verify`), 2026-12-30 → 2027-01-01; applied 2027-01-01T15:51:35Z.
+Source rows: the G4 sweep (`results/raw/**`, git sha `4932cd75…`, prompt_version
+`v1`).
 
 ## What it is
 
-Model outputs from the ThaiEvalKit sweep with a human-verified "correct answer string" per
-row, plus whether the harness's extractor proposed the right option. It validates the
-extractor before trusting any ThaiMLA numbers (scope memo byproduct 2).
+Model outputs from the ThaiEvalKit sweep with a human-verified reading of "what the model
+actually answered" per row, plus whether the harness's extractor proposed the right
+option. It validates the extractor before trusting any ThaiMLA numbers (scope memo
+byproduct 2).
 
-## How the rows are selected (§13)
+## Row selection (§13)
 
-* stratified: 5 benchmarks × 2 models × 2 configs, sampled with seed 0;
-* **plus every row with `parse_ok = False`** in the sweep;
-* target size ≈ 300 rows.
+* **every `parse_ok = False` row** of the sweep — 9,330 rows;
+* plus the stratified sample (5 benchmarks × 2 models × 2 configs, seed 0) of parsed
+  rows — 20 rows;
+* total **9,350 rows** = **5,635 unique `row_key`s** (`item_id + raw_output`; identical
+  outputs across models/configs share a key and one verdict covers all their rows).
 
 ## Columns
 
@@ -25,29 +30,60 @@ extractor before trusting any ThaiMLA numbers (scope memo byproduct 2).
 | `raw_output` | the model's raw text (unmodified) |
 | `gold_option_text` | the option text at the gold index (from `data/raw/*.jsonl`) |
 | `proposed_answer_string` | the symbol the extractor proposed (empty if unparsed) |
-| `corrected_answer_string` | the human-verified reading of the model's output — an option, a comma-separated list (`A,C`) for a multi-answer, or empty for "no valid option" — never the answer key |
-| `verify(y/n)` | **filled by the human verifier** — y = the extractor's reading (symbol, or nothing) matches the human's reading of `raw_output`; n = it does not (then `corrected_answer_string` = what the model actually answered, or blank = no valid option). Blank = unverified |
+| `corrected_answer_string` | the human-verified reading of the model's output — one option symbol (`ข`), a comma-separated list for a multi-answer (`A,B,D`), or empty = the text names no valid option. **Never the answer key.** |
+| `verify(y/n)` | the human's verdict on the extractor's reading: `y` = the proposed symbol is the right reading; `n` = it is not (read together with `corrected_answer_string`) |
+
+### How to read `verify(y/n)`
+
+* **`y`** — the extractor's proposal is the correct reading of `raw_output` (appears on
+  the 20 parsed anchors: 19/20 right; 1 row — raw `D`, proposed `D`, reviewer
+  correction `4` — was recorded `n` and is kept as the reviewer gave it).
+* **`n`** — the extractor did not produce a valid reading. All 9,330 parse-failure rows
+  are `n`; the human reading is in `corrected_answer_string`:
+  * non-empty single symbol → the model named one option (extractor missed it);
+  * comma-separated list → the model named several options (multi-answer);
+  * blank → the text names **no valid option** (refusal, empty, hedge, truncated
+    enumeration, symbol off the option set, conflicting/hallucinated answer).
+
+## Verified counts (applied, 2027-01-01)
+
+| block | rows | verify y | verify n | single | multi | blank |
+|---|---|---|---|---|---|---|
+| parsed anchors | 20 | 19 | 1 | 1 | 0 | 0 |
+| unparsed census | 9,330 | 0 | 9,330 | 7,470 | 589 | 1,271 |
+
+* **strict-parser misses**: 8,059 / 9,330 unparsed rows (**86.4 %**) name a valid option
+  the strict extractor did not parse — single 7,470 · multi 589; 1,271 rows (13.6 %)
+  name no valid option.
+* extractor reading right on the parsed anchors: **19 / 20**.
+* `verified_by: human:native-speaker` · `n_verified: 9,350` · `n_unverified: 0` ·
+  `n_yes: 19` · `n_no: 9,331` · `n_corrected: 8,060`.
+  (see `results/stress_set/worksheet_meta.json` → `verification`)
 
 ## Verification protocol
 
-1. M (native Thai speaker) reads `raw_output` and marks `verify(y/n)`; where the proposed
-   symbol is wrong, the correct answer string is written in.
-2. Rows left blank are reported as **`unverified`** in the dataset card — never
-   back-filled, never fabricated.
-3. Card metadata records `verified_by: human:native-speaker`, the count verified / total,
-   and the `release` git sha of the harness that produced the rows.
+1. M (native Thai speaker) read each row's `raw_output` against the options and the
+   extractor's proposal in the local web verifier (answer key hidden by default);
+   single key presses: `y` = reading right, `n` = wrong → record the model's actual
+   answer (option click → its symbol · `m` → multi list · typed box) or
+   "no valid answer / refusal / unclear" (blank).
+2. Every verdict is append-only in `results/stress_set/verification.jsonl` keyed by
+   `row_key` (5,635 records after `--compact`); `verify --apply` writes the two columns
+   into `worksheet.csv` and the counts into `worksheet_meta.json`.
+3. Rows left blank are reported as **`unverified`** — never back-filled, never
+   fabricated (none left).
 
-## Provenance to record at release
+## Provenance
 
-* git sha of the harness at the sweep (G4 manifest `git_sha`), prompt_version,
+* harness git sha at the sweep: `4932cd75…` (G4 manifest `git_sha`), prompt_version,
   model ids + HF revisions (in `results/manifest.json`), dtype bfloat16, decoding
   temperature 0 / top_p 1 / seed 0;
 * `LICENSE`: Apache-2.0 for the code and the derived worksheet, with the source
   benchmarks' own licences acknowledged (ThaiExam Apache-2.0, Belebele CC-BY-SA-4.0,
   XNLI CC-BY-NC-4.0, XCOPA CC-BY-4.0, Wisesight — check each HF card before upload).
 
-## Not yet done
+## Still to do at release
 
-* worksheet exists only after G5 (`stress` command);
-* verification pass (~6–8 h human, M);
-* upload script + dataset repo creation (`thaievalkit/extraction-stress`).
+* create the HF dataset repo `thaievalkit/extraction-stress` and upload
+  `worksheet.csv` (+ this card + LICENSE) — needs the HF token / org access;
+* add `release` git sha of the harness that produced the final worksheet.

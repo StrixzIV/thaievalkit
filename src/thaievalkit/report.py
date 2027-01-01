@@ -79,6 +79,43 @@ A model without a chat template is refused.
     return p
 
 
+def _stress_summary(results_dir: Path) -> dict | None:
+    """Counts from the human-verified stress-set worksheet (None until it is verified)."""
+    import csv
+
+    p = Path(results_dir) / "stress_set" / "worksheet.csv"
+    if not p.exists():
+        return None
+    with p.open(encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    if not rows or "verify(y/n)" not in rows[0]:
+        return None
+    verified = [r for r in rows if (r.get("verify(y/n)") or "").strip() in ("y", "n")]
+    if not verified:
+        return None
+
+    def kind(r: dict) -> str:
+        c = (r.get("corrected_answer_string") or "").strip()
+        if not c:
+            return "blank"
+        return "multi" if "," in c else "single"
+
+    parsed = [r for r in verified if (r.get("proposed_answer_string") or "").strip()]
+    unparsed = [r for r in verified if not (r.get("proposed_answer_string") or "").strip()]
+
+    def block(rs: list[dict]) -> dict:
+        no = [r for r in rs if r.get("verify(y/n)") == "n"]
+        return {"n": len(rs),
+                "y": sum(1 for r in rs if r.get("verify(y/n)") == "y"),
+                "no": len(no),
+                "single": sum(1 for r in no if kind(r) == "single"),
+                "multi": sum(1 for r in no if kind(r) == "multi"),
+                "blank": sum(1 for r in no if kind(r) == "blank")}
+
+    return {"rows": len(rows), "verified": len(verified),
+            "parsed": block(parsed), "unparsed": block(unparsed)}
+
+
 def build_report(results_dir: str | Path = "results", out_path: str | Path = "REPORT.md",
                  log=print, subsets_dir: str | Path = "data/subsets",
                  strict: bool = False) -> Path:
@@ -211,6 +248,34 @@ def build_report(results_dir: str | Path = "results", out_path: str | Path = "RE
                   f"n={det['n']} · cached={det['accuracy_cached']} · rerun="
                   f"{det['accuracy_rerun']} · **determinism_delta={det['determinism_delta']}**",
                   ""]
+
+    stress = _stress_summary(results_dir)
+    if stress:
+        up, pa = stress["unparsed"], stress["parsed"]
+        lines += [
+            "## Extraction stress set (human verification)", "",
+            f"* worksheet rows: {stress['rows']} · human-verified: {stress['verified']} "
+            f"({100 * stress['verified'] / max(stress['rows'], 1):.1f} %) · "
+            "`verified_by: human:native-speaker`", "",
+        ]
+        lines.append(_table(
+            ["block", "rows", "verify y", "verify n", "single", "multi", "blank"],
+            [["parsed anchors", pa["n"], pa["y"], pa["no"], pa["single"], pa["multi"], pa["blank"]],
+             ["unparsed census", up["n"], up["y"], up["no"], up["single"], up["multi"],
+              up["blank"]]],
+        ))
+        lines.append("")
+        if up["n"]:
+            lines.append(
+                f"* strict-parser misses among the unparsed rows: "
+                f"{up['single'] + up['multi']} / {up['n']} "
+                f"({100 * (up['single'] + up['multi']) / up['n']:.1f} %) name a valid option "
+                f"(single {up['single']} · multi {up['multi']}); {up['blank']} name no valid "
+                f"option.")
+            lines.append("")
+        if pa["n"]:
+            lines.append(f"* extractor reading right on the parsed anchors: {pa['y']} / {pa['n']}.")
+            lines.append("")
 
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
