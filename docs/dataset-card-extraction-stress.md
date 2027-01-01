@@ -2,7 +2,7 @@
 
 Status: **verified, upload pending** (HF repo not created yet). Built by
 `python -m thaievalkit stress`; verified by M (native Thai speaker) through the local
-verifier (`thaievalkit verify`), 2026-12-30 → 2027-01-01; applied 2027-01-01T15:51:35Z.
+verifier (`thaievalkit verify`), 2026-12-30 → 2027-01-01; applied 2027-01-01T15:55:54Z.
 Source rows: the G4 sweep (`results/raw/**`, git sha `4932cd75…`, prompt_version
 `v1`).
 
