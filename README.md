@@ -19,8 +19,8 @@ pip install -e ".[dev,infer]"      # + transformers fallback (smoke tests)
 pip install -e ".[dev,vllm]"       # + vLLM engine (full sweep, CUDA box)
 ```
 
-Python ≥ 3.10. `configs/` at the repo root is discovered automatically
-(override with `THAIEVALKIT_CONFIGS=/path/to/configs`).
+Python ≥ 3.10. The config files ship inside the package (`thaievalkit/configs/`); override
+with `THAIEVALKIT_CONFIGS=/path/to/configs`.
 
 ## Quick start
 

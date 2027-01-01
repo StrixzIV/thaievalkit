@@ -1,15 +1,29 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "thaievalkit"
-version = "0.1.0"
+version = "0.2.0"
 description = "Thai evaluation harness with configurable Thai-orthography answer conventions"
 readme = "README.md"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "Jirayu Kaewsing" }]
+keywords = ["thai", "evaluation", "llm", "benchmark", "answer-extraction", "thai-nlp"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Text Processing :: Linguistic",
+]
 dependencies = [
   "pyyaml>=6.0",
   "datasets>=2.18",
@@ -22,6 +36,12 @@ infer = ["torch>=2.1", "transformers>=4.44", "accelerate>=0.30"]
 vllm = ["vllm>=0.6"]
 dev = ["pytest>=8.0"]
 
+[project.urls]
+Homepage = "https://github.com/StrixzIV/thaievalkit"
+Repository = "https://github.com/StrixzIV/thaievalkit"
+Issues = "https://github.com/StrixzIV/thaievalkit/issues"
+Dataset = "https://huggingface.co/datasets/thaievalkit/thaievalkit-extraction-stress"
+
 [project.scripts]
 thaievalkit = "thaievalkit.cli:main"
 
@@ -29,7 +49,7 @@ thaievalkit = "thaievalkit.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-thaievalkit = ["static/*.html"]
+thaievalkit = ["static/*.html", "configs/*.yaml", "configs/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

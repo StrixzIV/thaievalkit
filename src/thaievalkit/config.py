@@ -87,12 +87,15 @@ def digits_to_thai(text: str) -> str:
 
 
 def find_configs_dir() -> Path:
-    """Locate the `configs/` directory (repo checkout, env override, or cwd)."""
+    """Locate the `configs/` directory: env override, packaged copy, repo checkout, cwd."""
     env = os.environ.get("THAIEVALKIT_CONFIGS")
     if env and Path(env).is_dir():
         return Path(env)
+    packaged = Path(__file__).resolve().parent / "configs"
+    if (packaged / "matrix.yaml").is_file():
+        return packaged
     here = Path(__file__).resolve()
-    # repo layout: <root>/src/thaievalkit/config.py -> <root>/configs
+    # repo layout fallback: <root>/src/thaievalkit/config.py -> <root>/configs
     for parent in here.parents:
         candidate = parent / "configs"
         if (candidate / "matrix.yaml").is_file():
@@ -101,7 +104,7 @@ def find_configs_dir() -> Path:
     if (cwd_candidate / "matrix.yaml").is_file():
         return cwd_candidate
     raise FileNotFoundError(
-        "configs/matrix.yaml not found; set THAIEVALKIT_CONFIGS or run from the repo root"
+        "configs/matrix.yaml not found; set THAIEVALKIT_CONFIGS to a configs/ directory"
     )
 
 

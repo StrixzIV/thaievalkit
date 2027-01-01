@@ -107,9 +107,11 @@ def cmd_subsets(args) -> int:
 
 
 def cmd_configs(args) -> int:
+    from .config import find_configs_dir
+
     matrix = load_matrix()
     expanded = expand_matrix(matrix)
-    out = Path(args.out)
+    out = Path(args.out) if args.out else find_configs_dir() / "matrix.expanded.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(expanded, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     _print(f"[configs] {len(expanded)} configs -> {out}")
@@ -240,7 +242,7 @@ def cmd_handoff(args) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="thaievalkit", description="Thai evaluation harness v0.1")
+    p = argparse.ArgumentParser(prog="thaievalkit", description="Thai evaluation harness (ThaiEvalKit)")
     sub = p.add_subparsers(dest="command", required=True)
 
     f = sub.add_parser("fetch", help="fetch the 5 benchmarks and print schemas/counts")
@@ -254,8 +256,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--out", default="data/subsets")
     s.set_defaults(func=cmd_subsets)
 
-    c = sub.add_parser("configs", help="write configs/matrix.expanded.json + hashes")
-    c.add_argument("--out", default="configs/matrix.expanded.json")
+    c = sub.add_parser("configs", help="write matrix.expanded.json + hashes")
+    c.add_argument("--out", default=None,
+                   help="output path (default: matrix.expanded.json next to the configs)")
     c.set_defaults(func=cmd_configs)
 
     r = sub.add_parser("run", help="run model × config × benchmark cells (cached)")
