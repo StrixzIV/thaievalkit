@@ -7,16 +7,18 @@ and Thai thinking mode — as configurable evaluation variables.
 **v0.1 scope:** inference only. No training, no fine-tuning, no logits scoring, no
 LLM-as-judge. v0.2 adds the human-verified rescoring of the extraction stress set.
 
-Documentation lives in [`docs/`](docs/README.md): the analysis report, the prompt protocol,
+Documentation lives in [`docs/`](https://github.com/StrixzIV/thaievalkit/blob/main/docs/README.md): the analysis report, the prompt protocol,
 the verification guide, and the dataset card.
 
 ## Install
 
 ```bash
-python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"            # harness (loaders, extract, analyze)
-pip install -e ".[dev,infer]"      # + transformers fallback (smoke tests)
-pip install -e ".[dev,vllm]"       # + vLLM engine (full sweep, CUDA box)
+pip install thaievalkit             # harness (loaders, extract, analyze, rescore, verify)
+pip install "thaievalkit[infer]"    # + transformers fallback (smoke tests)
+pip install "thaievalkit[vllm]"     # + vLLM engine (full sweep, CUDA box)
+
+# development checkout of this repo
+pip install -e ".[dev]"
 ```
 
 Python ≥ 3.10. The config files ship inside the package (`thaievalkit/configs/`); override
@@ -82,8 +84,16 @@ python -m thaievalkit handoff --out handoffs/thaievalkit/YYYYMMDD/
   XCOPA 500, Wisesight ≥ 300.
 * **G2** 50-item pilot, 2 models × C00/C01 on `thai_exam` — accuracy, parse_ok rate,
   tokens/s, projected GPU-hours.
+* **G3** budget projection fits the compute cap — no cuts.
+* **G4** full sweep: 5 models × 16 configs × 5 benchmarks (157,200 generations) on
+  one L4 GPU.
+* **G5** analysis + handoff: scores, deltas, ranking stability, variance floor,
+  checksummed bundle.
+* **G6** human verification of the extraction stress set (9,350 rows, 5,635 unique
+  readings).
+* **G7** verified rescoring (v0.2): verified readings folded back into scoring.
 
-The full analysis is in [`docs/REPORT.md`](docs/REPORT.md).
+The full analysis is in [`docs/REPORT.md`](https://github.com/StrixzIV/thaievalkit/blob/main/docs/REPORT.md).
 
 ## Notes on the cache
 
@@ -111,18 +121,18 @@ python -m thaievalkit verify --dir results/stress_set --status  # progress summa
   `worksheet.csv` and sets `verified_by` + counts in `worksheet_meta.json`; blank rows
   stay blank and are reported as `unverified`.
 
-Operator guide: [`docs/verification-guide.md`](docs/verification-guide.md).
+Operator guide: [`docs/verification-guide.md`](https://github.com/StrixzIV/thaievalkit/blob/main/docs/verification-guide.md).
 
 ## Data & released artifacts
 
 * **Dataset:** [`thaievalkit/thaievalkit-extraction-stress`](https://huggingface.co/datasets/thaievalkit/thaievalkit-extraction-stress)
   on Hugging Face — the human-verified extraction stress set (9,350 rows; 5,635 unique
-  readings). Card: [`docs/dataset-card-extraction-stress.md`](docs/dataset-card-extraction-stress.md).
-* Analysis report: [`docs/REPORT.md`](docs/REPORT.md) (v0.1 sweep + v0.2 verified rescoring).
-* Prompt protocol: [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
+  readings). Card: [`docs/dataset-card-extraction-stress.md`](https://github.com/StrixzIV/thaievalkit/blob/main/docs/dataset-card-extraction-stress.md).
+* Analysis report: [`docs/REPORT.md`](https://github.com/StrixzIV/thaievalkit/blob/main/docs/REPORT.md) (v0.1 sweep + v0.2 verified rescoring).
+* Prompt protocol: [`docs/PROTOCOL.md`](https://github.com/StrixzIV/thaievalkit/blob/main/docs/PROTOCOL.md).
 
 ## License
 
-Apache-2.0 — see [`LICENSE`](LICENSE). Source benchmarks keep their own licences (ThaiExam
+Apache-2.0 — see [`LICENSE`](https://github.com/StrixzIV/thaievalkit/blob/main/LICENSE). Source benchmarks keep their own licences (ThaiExam
 Apache-2.0, Belebele CC-BY-SA-4.0, XNLI CC-BY-NC-4.0, XCOPA CC-BY-4.0, Wisesight — see
 each HF card).
